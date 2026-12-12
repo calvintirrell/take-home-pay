@@ -10,6 +10,15 @@ import type { RateTables } from './types'
 // 4.25% per the NY withholding tables; California 10.23% on bonuses and stock
 // compensation per the EDD.
 //
+// The itemized-deduction figures are not from the workbook either: the SALT cap
+// ($40,400 in 2026, rising 1% a year) and its phase-down threshold come from the
+// 2025 federal budget act; the $1,000 / $2,000 charitable deduction for
+// non-itemizers from the same act; New York's adjustment starting points from
+// Form IT-196; and California's limitation threshold from Schedule CA (540). As
+// with the California brackets, each year carries the FTB's latest published
+// threshold (2026: the tax-year-2025 figure; 2027: that figure indexed by the
+// 3.4% the FTB announced for 2026).
+//
 // These are the *defaults*. The UI lets the user override any value (persisted
 // locally); see Phase 3. Treat this object as the single source of truth for the
 // "factory reset" state.
@@ -82,6 +91,11 @@ export const DEFAULT_RATES_2026: RateTables = {
     nySupplementalRate: 0.117,
     nycSupplementalRate: 0.0425,
     caSupplementalRate: 0.1023,
+    saltCap: 40400,
+    saltPhaseOutThreshold: 505000,
+    nonItemizerCharitableCap: { single: 1000, married: 2000 },
+    nyItemizedAdjustmentStart: { single: 100000, married: 200000 },
+    caItemizedLimitThreshold: { single: 252203, married: 504411 },
   },
 }
 
@@ -168,6 +182,11 @@ export const DEFAULT_RATES_2027: RateTables = {
     nySupplementalRate: 0.117,
     nycSupplementalRate: 0.0425,
     caSupplementalRate: 0.1023,
+    saltCap: 40804,
+    saltPhaseOutThreshold: 510050,
+    nonItemizerCharitableCap: { single: 1000, married: 2000 },
+    nyItemizedAdjustmentStart: { single: 100000, married: 200000 },
+    caItemizedLimitThreshold: { single: 260778, married: 521561 },
   },
 }
 
@@ -183,4 +202,18 @@ export const DEFAULT_INPUTS = {
   dependentCareFsa: 0,
   traditionalIra: 0,
   otherPreTax: 0,
+  itemize: false,
+  mortgageInterest: 0,
+  propertyTax: 0,
+  charitable: 0,
+  otherItemized: 0,
+}
+
+/** The itemized-deduction inputs in their "off" state — handy for building scenarios. */
+export const NO_ITEMIZED = {
+  itemize: false,
+  mortgageInterest: 0,
+  propertyTax: 0,
+  charitable: 0,
+  otherItemized: 0,
 }

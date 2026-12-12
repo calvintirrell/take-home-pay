@@ -58,3 +58,12 @@ results show what that pay adds in tax (it sits on top of the salary, in its hig
 what is kept, and how the real tax compares with the flat rates employers usually withhold
 (federal 22%, NY 11.70% + NYC 4.25%, California 10.23%) — the difference is what gets settled
 at filing. Per-paycheck figures stay on salary alone.
+
+### Itemized deductions
+
+Off by default (the spreadsheet's standard-deduction model). Switch it on and enter mortgage
+interest, property tax, charitable gifts and any other deductions; the federal, New York and
+California returns each take the larger of standard and itemized. The federal side applies the
+state-and-local-tax cap and its phase-down, the 0.5% charitable floor and the top-bracket trim;
+New York and California apply their own high-income cut-backs. The results show which method
+each return used and what itemizing saves.

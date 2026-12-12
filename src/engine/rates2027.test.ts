@@ -1,6 +1,11 @@
 import { describe, it, expect } from 'vitest'
 import { bracketTax, calculate, ficaTax } from './calc'
-import { DEFAULT_INPUTS, DEFAULT_RATES_2026, DEFAULT_RATES_2027 } from './defaultRates'
+import {
+  DEFAULT_INPUTS,
+  DEFAULT_RATES_2026,
+  DEFAULT_RATES_2027,
+  NO_ITEMIZED,
+} from './defaultRates'
 import { TAX_YEARS, TAX_YEAR_INFO } from './taxYears'
 import type { Bracket, FilingStatus, Inputs } from './types'
 
@@ -201,6 +206,7 @@ const mk = (
   mfj: boolean,
   [k, hsa, hfsa, dc, ira, other]: number[],
 ): Inputs => ({
+  ...NO_ITEMIZED,
   grossSalary: gross,
   bonus: 0,
   rsuVest: 0,

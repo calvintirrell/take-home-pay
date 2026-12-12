@@ -15,6 +15,8 @@ interface RowSpec {
   indent?: boolean
   emphasis?: boolean
   muted?: boolean
+  /** For rows that show words rather than an amount; overrides `get`. */
+  text?: (r: LocationResult) => string
   /** Shown only when this returns true (default: always shown). */
   visible?: (r: LocationResult) => boolean
 }
@@ -26,6 +28,12 @@ interface SectionSpec {
   /** Shown only when this returns true (default: always shown). */
   visible?: (r: LocationResult) => boolean
 }
+
+/** Deduction rows only appear when itemizing is turned on. */
+const isItemizing = (r: LocationResult) => r.deductions.itemizing
+
+const methodName = (used: 'standard' | 'itemized') =>
+  used === 'itemized' ? 'Itemized' : 'Standard'
 
 /** Bonus/RSU rows only appear once the user enters some. */
 const hasSupplemental = (r: LocationResult) => r.income.supplemental > 0
@@ -96,6 +104,70 @@ const SECTIONS: SectionSpec[] = [
         label: 'Subtotal → into your accounts',
         get: (r) => r.contributions.subtotal,
         emphasis: true,
+      },
+    ],
+  },
+  {
+    heading: 'Deductions',
+    subhead: 'each return takes the larger of standard or itemized',
+    visible: isItemizing,
+    rows: [
+      {
+        label: 'State & local taxes paid (with property tax)',
+        get: (r) => r.deductions.federal.saltPaid,
+        variant: 'moneyDash',
+        indent: true,
+      },
+      {
+        label: 'Deductible after the federal cap',
+        get: (r) => r.deductions.federal.saltAllowed,
+        variant: 'moneyDash',
+        indent: true,
+      },
+      {
+        label: 'Federal itemized total',
+        get: (r) => r.deductions.federal.itemized,
+        indent: true,
+      },
+      {
+        label: 'Federal standard deduction',
+        get: (r) => r.deductions.federal.standard,
+        indent: true,
+      },
+      {
+        label: 'Federal deduction used',
+        get: (r) => r.deductions.federal.amount,
+        emphasis: true,
+      },
+      {
+        label: 'Federal method',
+        get: () => 0,
+        text: (r) => methodName(r.deductions.federal.used),
+        indent: true,
+      },
+      {
+        label: 'State itemized total',
+        get: (r) => r.deductions.state?.itemized ?? 0,
+        variant: 'moneyDash',
+        indent: true,
+      },
+      {
+        label: 'State standard deduction',
+        get: (r) => r.deductions.state?.standard ?? 0,
+        variant: 'moneyDash',
+        indent: true,
+      },
+      {
+        label: 'State deduction used',
+        get: (r) => r.deductions.state?.amount ?? 0,
+        variant: 'moneyDash',
+        emphasis: true,
+      },
+      {
+        label: 'State method',
+        get: () => 0,
+        text: (r) => (r.deductions.state ? methodName(r.deductions.state.used) : '—'),
+        indent: true,
       },
     ],
   },
@@ -220,6 +292,13 @@ const SECTIONS: SectionSpec[] = [
         variant: 'money',
         muted: true,
       },
+      {
+        label: 'Tax saved by itemizing',
+        get: (r) => r.taxSavedByItemizing,
+        variant: 'money',
+        muted: true,
+        visible: isItemizing,
+      },
     ],
   },
 ]
@@ -333,7 +412,7 @@ function SectionRows({ section, cols }: { section: SectionSpec; cols: LocationRe
                 row.muted ? 'text-slate-500' : '',
               ].join(' ')}
             >
-              {fmt(row.get(c), row.variant)}
+              {row.text ? row.text(c) : fmt(row.get(c), row.variant)}
             </td>
           ))}
         </tr>
@@ -386,7 +465,7 @@ function LocationCard({
                       row.muted ? 'text-slate-500' : '',
                     ].join(' ')}
                   >
-                    {fmt(row.get(location), row.variant)}
+                    {row.text ? row.text(location) : fmt(row.get(location), row.variant)}
                   </dd>
                 </div>
               ))}

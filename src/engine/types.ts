@@ -56,6 +56,16 @@ export interface RateParams {
   nycSupplementalRate: number
   /** CA flat withholding rate on bonuses and stock compensation. */
   caSupplementalRate: number
+  /** Federal cap on the state-and-local-tax (SALT) itemized deduction. */
+  saltCap: number
+  /** Income above which the SALT cap phases down toward its $10,000 floor. */
+  saltPhaseOutThreshold: number
+  /** Cash gifts a non-itemizer may deduct on top of the standard deduction. */
+  nonItemizerCharitableCap: FilingPair
+  /** NY income above which itemized deductions start to be cut back. */
+  nyItemizedAdjustmentStart: FilingPair
+  /** Federal AGI above which California limits itemized deductions. */
+  caItemizedLimitThreshold: FilingPair
 }
 
 /** The full editable rate-table set. */
@@ -82,6 +92,19 @@ export interface Inputs {
   dependentCareFsa: number
   traditionalIra: number
   otherPreTax: number
+  /**
+   * Off (the default): the standard deduction is used on every return, as in the
+   * source workbook. On: each return takes the larger of standard and itemized.
+   */
+  itemize: boolean
+  /** Deductible home mortgage interest. */
+  mortgageInterest: number
+  /** Real-estate (and other deductible property) tax paid. */
+  propertyTax: number
+  /** Charitable gifts. */
+  charitable: number
+  /** Any other itemized deductions, already net of their own limits (e.g. medical above 7.5%). */
+  otherItemized: number
 }
 
 /** Itemized pre-tax contributions plus their subtotal. */
@@ -127,6 +150,39 @@ export interface SupplementalResult {
   withholdingGap: number
 }
 
+/** One return's choice between the standard deduction and itemizing. */
+export interface DeductionDetail {
+  standard: number
+  /** Itemized total after that return's own limits (0 when itemizing is off). */
+  itemized: number
+  used: 'standard' | 'itemized'
+  /** The deduction actually taken — the larger of the two. */
+  amount: number
+}
+
+/** The federal choice, with the pieces that explain the itemized total. */
+export interface FederalDeductionDetail extends DeductionDetail {
+  /** State/local income-type taxes plus property tax, before the cap. */
+  saltPaid: number
+  /** The SALT cap at this income. */
+  saltCap: number
+  /** min(saltPaid, saltCap). */
+  saltAllowed: number
+  /** Charitable gifts above the 0.5%-of-AGI floor. */
+  charitableAllowed: number
+  /** The 2/37 cut that applies to income in the top bracket. */
+  highIncomeReduction: number
+}
+
+/** Deductions taken in one location. */
+export interface LocationDeductions {
+  /** Whether the user turned itemizing on. */
+  itemizing: boolean
+  federal: FederalDeductionDetail
+  /** null where there is no state income tax (Washington). */
+  state: DeductionDetail | null
+}
+
 /** Itemized taxes for one location plus their subtotal. */
 export interface TaxBreakdown {
   federalIncome: number
@@ -150,6 +206,7 @@ export interface LocationResult {
   gross: number
   income: IncomeBreakdown
   contributions: Contributions
+  deductions: LocationDeductions
   taxes: TaxBreakdown
   /** Gross minus taxes minus contributions — what hits your bank. */
   cashTakeHome: number
@@ -169,6 +226,8 @@ export interface LocationResult {
   taxesIfZeroContrib: number
   /** Tax saved by the contributions (baseline minus actual). */
   taxSavedByContrib: number
+  /** Tax saved by itemizing: taxes with the standard deduction everywhere, minus actual. */
+  taxSavedByItemizing: number
 }
 
 export type LocationKey = 'nyc' | 'seattle' | 'sfBay'

@@ -2,16 +2,25 @@ import type {
   Bracket,
   CalcResults,
   Contributions,
+  DeductionDetail,
+  FederalDeductionDetail,
   FilingPair,
   FilingStatus,
   IncomeBreakdown,
   Inputs,
+  LocationDeductions,
   LocationKey,
   LocationResult,
   RateParams,
   RateTables,
   SupplementalResult,
 } from './types'
+import {
+  caItemizedDeduction,
+  federalDeduction,
+  nyItemizedDeduction,
+  type ItemizedAmounts,
+} from './itemized'
 
 // ---------------------------------------------------------------------------
 // Pure calculation engine — a faithful port of the "Calculator" sheet logic.
@@ -29,6 +38,10 @@ import type {
 // total. The engine also reports what the supplemental pay costs on its own (the
 // tax with it minus the tax on salary alone) and how that compares with the flat
 // rates employers usually withhold on it.
+//
+// Also beyond the spreadsheet: itemized deductions (see itemized.ts). They are
+// off unless the user turns them on, so the default model is still the
+// workbook's standard-deduction-everywhere model.
 // ---------------------------------------------------------------------------
 
 const isMfj = (fs: FilingStatus): boolean => fs === 'Married Filing Jointly'
@@ -124,18 +137,42 @@ function incomeTax(t: LocationTaxes): number {
   return t.federalIncome + t.stateIncome + t.cityLocal
 }
 
+/** A location's taxes together with the deductions that produced them. */
+interface LocationComputation {
+  taxes: LocationTaxes
+  deductions: LocationDeductions
+}
+
+const standardOnly = (standard: number): DeductionDetail => ({
+  standard,
+  itemized: 0,
+  used: 'standard',
+  amount: standard,
+})
+
+/** Pick the larger of a state's standard deduction and its itemized total. */
+function stateChoice(standard: number, itemized: number): DeductionDetail {
+  const used = itemized > standard ? 'itemized' : 'standard'
+  return { standard, itemized, used, amount: used === 'itemized' ? itemized : standard }
+}
+
 /**
- * Every tax in every location for a given amount of W-2 wages and a given set of
- * contributions. `calculate` runs this three times: for the real scenario, for
- * the same wages with $0 contributions (the "tax saved" memo), and for the salary
- * without bonus/RSUs (to isolate what the supplemental pay costs).
+ * Every tax in every location for a given amount of W-2 wages, a given set of
+ * contributions and (optionally) itemized deductions. `calculate` runs this for
+ * the real scenario and for each baseline it reports against: $0 contributions
+ * (the "tax saved" memo), salary without bonus/RSUs (what the supplemental pay
+ * costs), and the standard deduction everywhere (what itemizing saves).
+ *
+ * `itemized` is null when itemizing is off. In that case the arithmetic is the
+ * workbook's, unchanged.
  */
 function taxesByLocation(
   wages: number,
   c: ContribAmounts,
+  itemized: ItemizedAmounts | null,
   rates: RateTables,
   fs: FilingStatus,
-): Record<LocationKey, LocationTaxes> {
+): Record<LocationKey, LocationComputation> {
   const p = rates.params
   const { contrib401k, hsa, healthFsa, dependentCareFsa, traditionalIra, otherPreTax } = c
 
@@ -146,14 +183,22 @@ function taxesByLocation(
     contrib401k + healthFsa + dependentCareFsa + traditionalIra + otherPreTax // excl HSA
   const ficaBaseReduction = hsa + healthFsa + dependentCareFsa + otherPreTax // excl 401k & IRA
 
-  // --- Taxable bases ---
-  const fedTaxable = Math.max(0, wages - incomeBaseReduction - pick(p.fedStdDeduction, fs))
-  const nyTaxable = Math.max(0, wages - incomeBaseReduction - pick(p.nyStdDeduction, fs))
-  const caTaxable = Math.max(0, wages - caBaseReduction - pick(p.caStdDeduction, fs))
+  // Adjusted gross income, as the federal and New York returns see it.
+  const agi = Math.max(0, wages - incomeBaseReduction)
+
+  // --- State deductions: standard, or the larger of standard and itemized ---
+  const nyDeduction = itemized
+    ? stateChoice(pick(p.nyStdDeduction, fs), nyItemizedDeduction(agi, itemized, fs, p))
+    : standardOnly(pick(p.nyStdDeduction, fs))
+  const caDeduction = itemized
+    ? stateChoice(pick(p.caStdDeduction, fs), caItemizedDeduction(agi, itemized, fs, p))
+    : standardOnly(pick(p.caStdDeduction, fs))
+
+  // --- State taxable bases and taxes ---
+  const nyTaxable = Math.max(0, wages - incomeBaseReduction - nyDeduction.amount)
+  const caTaxable = Math.max(0, wages - caBaseReduction - caDeduction.amount)
   const ficaWage = Math.max(0, wages - ficaBaseReduction)
 
-  // --- Taxes ---
-  const fedTax = bracketTax(fedTaxable, rates.federal, fs)
   const fica = ficaTax(ficaWage, p, fs)
   const nyTax = bracketTax(nyTaxable, rates.nyState, fs)
   const nycTax = bracketTax(nyTaxable, rates.nycResident, fs)
@@ -168,18 +213,56 @@ function taxesByLocation(
   const waPfml = p.waPfmlRate * Math.min(wages, p.waPfmlWageCap)
   const nyPfl = Math.min(p.nyPflRate * wages, p.nyPflAnnualCap)
 
+  // --- Federal: the deduction depends on the location, because the state and
+  // local taxes paid there are themselves an itemized deduction (SALT). Income
+  // taxes count, and so do mandatory contributions to state disability and paid
+  // leave funds; WA Cares is left out.
+  const fedStandard = pick(p.fedStdDeduction, fs)
+  const topBracketStart = rates.federal.length
+    ? isMfj(fs)
+      ? rates.federal[rates.federal.length - 1].marriedThreshold
+      : rates.federal[rates.federal.length - 1].singleThreshold
+    : Infinity
+  const federalFor = (stateLocalTaxes: number): FederalDeductionDetail =>
+    itemized
+      ? federalDeduction(agi, stateLocalTaxes, itemized, fs, p, topBracketStart)
+      : {
+          ...standardOnly(fedStandard),
+          saltPaid: 0,
+          saltCap: 0,
+          saltAllowed: 0,
+          charitableAllowed: 0,
+          highIncomeReduction: 0,
+        }
+  const fedTaxWith = (d: FederalDeductionDetail): number =>
+    bracketTax(Math.max(0, wages - incomeBaseReduction - d.amount), rates.federal, fs)
+
+  const fedNyc = federalFor(nyTax + nycTax + nyPfl)
+  const fedSeattle = federalFor(waPfml)
+  const fedSf = federalFor(caTax + caSdi)
+
+  const itemizing = itemized !== null
   const none = { stateIncome: 0, cityLocal: 0, caSdi: 0, waCares: 0, waPfml: 0, nyPfl: 0 }
   return {
     nyc: {
-      ...none,
-      federalIncome: fedTax,
-      fica,
-      stateIncome: nyTax,
-      cityLocal: nycTax,
-      nyPfl,
+      taxes: {
+        ...none,
+        federalIncome: fedTaxWith(fedNyc),
+        fica,
+        stateIncome: nyTax,
+        cityLocal: nycTax,
+        nyPfl,
+      },
+      deductions: { itemizing, federal: fedNyc, state: nyDeduction },
     },
-    seattle: { ...none, federalIncome: fedTax, fica, waCares, waPfml },
-    sfBay: { ...none, federalIncome: fedTax, fica, stateIncome: caTax, caSdi },
+    seattle: {
+      taxes: { ...none, federalIncome: fedTaxWith(fedSeattle), fica, waCares, waPfml },
+      deductions: { itemizing, federal: fedSeattle, state: null },
+    },
+    sfBay: {
+      taxes: { ...none, federalIncome: fedTaxWith(fedSf), fica, stateIncome: caTax, caSdi },
+      deductions: { itemizing, federal: fedSf, state: caDeduction },
+    },
   }
 }
 
@@ -231,21 +314,33 @@ export function calculate(inputs: Inputs, rates: RateTables): CalcResults {
     subtotal: contrib401k + hsa + healthFsa + dependentCareFsa + traditionalIra + otherPreTax,
   }
 
-  const actual = taxesByLocation(gross, amounts, rates, fs)
+  const itemized: ItemizedAmounts | null = inputs.itemize
+    ? {
+        mortgageInterest: inputs.mortgageInterest,
+        propertyTax: inputs.propertyTax,
+        charitable: inputs.charitable,
+        otherItemized: inputs.otherItemized,
+      }
+    : null
+
+  const actual = taxesByLocation(gross, amounts, itemized, rates, fs)
   // Baseline ($0 contributions) — powers the "tax saved" memo.
-  const zeroContrib = taxesByLocation(gross, NO_CONTRIBUTIONS, rates, fs)
+  const zeroContrib = taxesByLocation(gross, NO_CONTRIBUTIONS, itemized, rates, fs)
   // Salary alone — what the regular paychecks would be taxed without bonus/RSUs.
   const salaryOnly =
-    supplementalPay === 0 ? actual : taxesByLocation(salary, amounts, rates, fs)
+    supplementalPay === 0 ? actual : taxesByLocation(salary, amounts, itemized, rates, fs)
+  // Standard deduction everywhere — what itemizing is measured against.
+  const standardEverywhere =
+    itemized === null ? actual : taxesByLocation(gross, amounts, null, rates, fs)
   const flatWithholding = flatSupplementalWithholding(supplementalPay, rates.params)
 
   const build = (key: LocationKey): LocationResult => {
-    const taxes = actual[key]
+    const taxes = actual[key].taxes
     const subtotal = totalTax(taxes)
-    const taxesIfZeroContrib = totalTax(zeroContrib[key])
+    const taxesIfZeroContrib = totalTax(zeroContrib[key].taxes)
     const cashTakeHome = gross - subtotal - contributions.subtotal
 
-    const base = salaryOnly[key]
+    const base = salaryOnly[key].taxes
     const supplementalTax = subtotal - totalTax(base)
     // Payroll taxes (FICA and the state surcharges) are withheld at their real
     // amount; only the income-tax part uses the flat rates.
@@ -266,6 +361,7 @@ export function calculate(inputs: Inputs, rates: RateTables): CalcResults {
       gross,
       income,
       contributions,
+      deductions: actual[key].deductions,
       taxes: { ...taxes, subtotal },
       cashTakeHome,
       regularCashTakeHome: cashTakeHome - supplemental.net,
@@ -275,6 +371,7 @@ export function calculate(inputs: Inputs, rates: RateTables): CalcResults {
       takeHomeRate: ratio(cashTakeHome, gross),
       taxesIfZeroContrib,
       taxSavedByContrib: taxesIfZeroContrib - subtotal,
+      taxSavedByItemizing: totalTax(standardEverywhere[key].taxes) - subtotal,
     }
   }
 

@@ -39,12 +39,17 @@ type ScalarParamKey =
   | 'nySupplementalRate'
   | 'nycSupplementalRate'
   | 'caSupplementalRate'
+  | 'saltCap'
+  | 'saltPhaseOutThreshold'
 type PairParamKey =
   | 'fedStdDeduction'
   | 'nyStdDeduction'
   | 'caStdDeduction'
   | 'caExemptionCredit'
   | 'addlMedicareThreshold'
+  | 'nonItemizerCharitableCap'
+  | 'nyItemizedAdjustmentStart'
+  | 'caItemizedLimitThreshold'
 
 const PAIR_PARAMS: { key: PairParamKey; label: string; kind: ParamKind }[] = [
   { key: 'fedStdDeduction', label: 'Federal standard deduction', kind: 'money' },
@@ -52,6 +57,13 @@ const PAIR_PARAMS: { key: PairParamKey; label: string; kind: ParamKind }[] = [
   { key: 'caStdDeduction', label: 'California standard deduction', kind: 'money' },
   { key: 'caExemptionCredit', label: 'California exemption credit', kind: 'money' },
   { key: 'addlMedicareThreshold', label: 'Additional Medicare threshold', kind: 'money' },
+  {
+    key: 'nonItemizerCharitableCap',
+    label: 'Charitable deduction without itemizing',
+    kind: 'money',
+  },
+  { key: 'nyItemizedAdjustmentStart', label: 'NY itemized cut-back starts at', kind: 'money' },
+  { key: 'caItemizedLimitThreshold', label: 'CA itemized limit starts at', kind: 'money' },
 ]
 
 const SCALAR_PARAMS: { key: ScalarParamKey; label: string; kind: ParamKind }[] = [
@@ -79,6 +91,8 @@ const SCALAR_PARAMS: { key: ScalarParamKey; label: string; kind: ParamKind }[] =
   { key: 'nySupplementalRate', label: 'NY State bonus/RSU withholding rate', kind: 'percent' },
   { key: 'nycSupplementalRate', label: 'NYC bonus/RSU withholding rate', kind: 'percent' },
   { key: 'caSupplementalRate', label: 'CA bonus/RSU withholding rate', kind: 'percent' },
+  { key: 'saltCap', label: 'SALT deduction cap', kind: 'money' },
+  { key: 'saltPhaseOutThreshold', label: 'SALT cap phase-down starts at', kind: 'money' },
 ]
 
 /** Parse a percentage typed as "6.2" into the stored fraction 0.062. */

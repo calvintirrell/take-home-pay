@@ -18,6 +18,11 @@ const SHORT = {
   dependentCareFsa: 'dc',
   traditionalIra: 'ira',
   otherPreTax: 'o',
+  itemize: 'it',
+  mortgageInterest: 'mi',
+  propertyTax: 'pt',
+  charitable: 'ch',
+  otherItemized: 'oi',
 } as const
 
 /** Query param carrying the tax year. */
@@ -33,6 +38,10 @@ const NUMERIC_KEYS: (keyof typeof SHORT)[] = [
   'dependentCareFsa',
   'traditionalIra',
   'otherPreTax',
+  'mortgageInterest',
+  'propertyTax',
+  'charitable',
+  'otherItemized',
 ]
 
 /** Serialize inputs into a query string (no leading "?"). */
@@ -43,6 +52,7 @@ export function encodeInputs(inputs: Inputs, taxYear: TaxYear = DEFAULT_TAX_YEAR
     p.set(SHORT[key], String(inputs[key]))
   }
   p.set(SHORT.filingStatus, inputs.filingStatus === 'Married Filing Jointly' ? 'm' : 's')
+  p.set(SHORT.itemize, inputs.itemize ? '1' : '0')
   return p.toString()
 }
 
@@ -74,6 +84,11 @@ export function decodeInputs(search: string): Inputs | null {
     dependentCareFsa: num('dependentCareFsa', DEFAULT_INPUTS.dependentCareFsa),
     traditionalIra: num('traditionalIra', DEFAULT_INPUTS.traditionalIra),
     otherPreTax: num('otherPreTax', DEFAULT_INPUTS.otherPreTax),
+    itemize: p.get(SHORT.itemize) === '1',
+    mortgageInterest: num('mortgageInterest', DEFAULT_INPUTS.mortgageInterest),
+    propertyTax: num('propertyTax', DEFAULT_INPUTS.propertyTax),
+    charitable: num('charitable', DEFAULT_INPUTS.charitable),
+    otherItemized: num('otherItemized', DEFAULT_INPUTS.otherItemized),
   }
 }
 

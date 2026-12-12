@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { calculate } from './calc'
-import { DEFAULT_RATES_2026 } from './defaultRates'
+import { DEFAULT_RATES_2026, NO_ITEMIZED } from './defaultRates'
 import type { FilingStatus, Inputs } from './types'
 
 // Cross-validation across a spread of scenarios. Expected values come from an
@@ -33,6 +33,7 @@ const mk = (
   ira: number,
   other: number,
 ): Scenario['input'] => ({
+  ...NO_ITEMIZED,
   grossSalary: gross,
   bonus: 0,
   rsuVest: 0,
@@ -112,7 +113,8 @@ const SCENARIOS: Scenario[] = [
 ]
 
 // Oracle values are rounded to the cent; assert within a penny.
-const near = (got: number, expected: number) => expect(Math.abs(got - expected)).toBeLessThanOrEqual(0.01)
+const near = (got: number, expected: number) =>
+  expect(Math.abs(got - expected)).toBeLessThanOrEqual(0.01)
 
 describe('engine cross-validation vs oracle (Excel-faithful) — 9 scenarios', () => {
   for (const s of SCENARIOS) {

@@ -88,6 +88,7 @@ function CurrencyField({
 export function InputsPanel({ inputs, onChange, taxYear }: Props) {
   const set = <K extends keyof Inputs>(key: K, value: Inputs[K]) =>
     onChange({ ...inputs, [key]: value })
+  const saltCap = TAX_YEAR_INFO[taxYear].rates.params.saltCap
 
   return (
     <section
@@ -162,6 +163,67 @@ export function InputsPanel({ inputs, onChange, taxYear }: Props) {
               />
             ))}
           </div>
+        </div>
+
+        <div className="border-t border-slate-100 pt-4">
+          <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+            Deductions
+          </h3>
+          <div className="mt-3 flex items-start gap-2">
+            <input
+              id="itemize"
+              type="checkbox"
+              checked={inputs.itemize}
+              aria-describedby="itemize-hint"
+              onChange={(e) => set('itemize', e.target.checked)}
+              className="mt-0.5 h-4 w-4 rounded border-slate-300 accent-sky-600 outline-none focus-visible:ring-2 focus-visible:ring-sky-300"
+            />
+            <div>
+              <label htmlFor="itemize" className="text-sm font-medium text-slate-700">
+                Itemize deductions
+              </label>
+              <p id="itemize-hint" className="mt-0.5 text-xs text-slate-500">
+                Off: the standard deduction on every return. On: each return takes the larger
+                of standard or itemized.
+              </p>
+            </div>
+          </div>
+
+          {inputs.itemize && (
+            <div className="mt-4 space-y-5">
+              <CurrencyField
+                id="mortgageInterest"
+                label="Mortgage interest"
+                hint="Deductible home-loan interest paid in the year"
+                value={inputs.mortgageInterest}
+                onChange={(n) => set('mortgageInterest', n)}
+              />
+              <CurrencyField
+                id="propertyTax"
+                label="Property tax"
+                hint={`Federal: shares the ${usd(saltCap)} state-and-local cap`}
+                value={inputs.propertyTax}
+                onChange={(n) => set('propertyTax', n)}
+              />
+              <CurrencyField
+                id="charitable"
+                label="Charitable gifts"
+                hint="Federal: only the part above 0.5% of income counts"
+                value={inputs.charitable}
+                onChange={(n) => set('charitable', n)}
+              />
+              <CurrencyField
+                id="otherItemized"
+                label="Other itemized deductions"
+                hint="e.g. medical costs above 7.5% of income"
+                value={inputs.otherItemized}
+                onChange={(n) => set('otherItemized', n)}
+              />
+              <p className="text-xs text-slate-500">
+                State and local income taxes are added for you, for each location.
+              </p>
+            </div>
+          )}
         </div>
       </div>
     </section>

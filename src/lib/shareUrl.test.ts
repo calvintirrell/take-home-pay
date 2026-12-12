@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { encodeInputs, decodeInputs, decodeTaxYear, buildShareUrl } from './shareUrl'
-import { DEFAULT_INPUTS } from '../engine/defaultRates'
+import { DEFAULT_INPUTS, NO_ITEMIZED } from '../engine/defaultRates'
 import type { Inputs } from '../engine/types'
 
 describe('shareUrl encode/decode', () => {
@@ -14,6 +14,7 @@ describe('shareUrl encode/decode', () => {
       grossSalary: 260000,
       bonus: 0,
       rsuVest: 0,
+      ...NO_ITEMIZED,
       filingStatus: 'Married Filing Jointly',
       contrib401k: 24500,
       hsa: 8750,
@@ -105,6 +106,7 @@ describe('bonus and RSUs in share links', () => {
       grossSalary: 250000,
       bonus: 50000,
       rsuVest: 150000,
+      ...NO_ITEMIZED,
       filingStatus: 'Married Filing Jointly',
       contrib401k: 25500,
       hsa: 9000,
@@ -132,5 +134,64 @@ describe('bonus and RSUs in share links', () => {
     const decoded = decodeInputs(`?g=100000&b=${bad}&rsu=${bad}`)
     expect(decoded!.bonus).toBe(0)
     expect(decoded!.rsuVest).toBe(0)
+  })
+})
+
+describe('itemized deductions in share links', () => {
+  const homeowner: Inputs = {
+    ...DEFAULT_INPUTS,
+    itemize: true,
+    mortgageInterest: 18000,
+    propertyTax: 9000,
+    charitable: 3000,
+    otherItemized: 750,
+  }
+
+  it('encodes the switch as it=1/0 and the four amounts', () => {
+    const on = new URLSearchParams(encodeInputs(homeowner))
+    expect(on.get('it')).toBe('1')
+    expect(on.get('mi')).toBe('18000')
+    expect(on.get('pt')).toBe('9000')
+    expect(on.get('ch')).toBe('3000')
+    expect(on.get('oi')).toBe('750')
+    expect(new URLSearchParams(encodeInputs(DEFAULT_INPUTS)).get('it')).toBe('0')
+  })
+
+  it('round-trips them', () => {
+    expect(decodeInputs('?' + encodeInputs(homeowner, 2027))).toEqual(homeowner)
+    const off = { ...homeowner, itemize: false }
+    expect(decodeInputs('?' + encodeInputs(off))).toEqual(off)
+  })
+
+  it('defaults to off with zero amounts for links that do not carry them', () => {
+    const decoded = decodeInputs('?g=200000&fs=s&k=1000')
+    expect(decoded).toMatchObject(NO_ITEMIZED)
+  })
+
+  it.each(['0', 'true', 'yes', '', '2'])(
+    'only it=1 turns itemizing on (it=%j stays off)',
+    (v) => {
+      expect(decodeInputs(`?g=100000&it=${v}`)!.itemize).toBe(false)
+    },
+  )
+
+  it('a link with only itemized params is still recognised as ours', () => {
+    expect(decodeInputs('?it=1&mi=5000')).toEqual({
+      ...DEFAULT_INPUTS,
+      itemize: true,
+      mortgageInterest: 5000,
+    })
+    expect(decodeTaxYear('?it=1')).toBe(2026)
+  })
+
+  it('ignores invalid amounts', () => {
+    const decoded = decodeInputs('?it=1&mi=abc&pt=-4&ch=NaN&oi=Infinity')
+    expect(decoded).toMatchObject({ ...NO_ITEMIZED, itemize: true })
+  })
+
+  it('the short keys are all distinct', () => {
+    const keys = [...new URLSearchParams(encodeInputs(homeowner, 2027)).keys()]
+    expect(new Set(keys).size).toBe(keys.length)
+    expect(keys).toHaveLength(16) // y, fs, it and 13 amounts
   })
 })

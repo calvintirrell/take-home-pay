@@ -1,4 +1,5 @@
 import { TAX_YEAR_INFO, type TaxYear } from '../engine/taxYears'
+import { usd } from '../lib/format'
 
 // Assumptions, caveats, and sources — ported from the "Notes & assumptions"
 // sheet of the source workbook. Figures that change by year (rates quoted in the
@@ -42,7 +43,10 @@ function buildGroups(taxYear: TaxYear): NoteGroup[] {
     {
       heading: 'Key assumptions',
       items: [
-        'Standard deduction (federal, NY, and CA) — no itemizing modeled.',
+        'Standard deduction (federal, NY, and CA) unless you turn on “Itemize deductions”. With it on, each return takes the larger of its standard deduction and its itemized total, so the federal, New York and California answers can differ.',
+        `Federal itemizing: state and local taxes (the income tax the model computes for the location, plus CA SDI, NY Paid Family Leave or WA Paid Leave premiums, plus your property tax) are capped at ${usd(p.saltCap)}, shrinking above ${usd(p.saltPhaseOutThreshold)} of income to a $10,000 floor. Charitable gifts count only above 0.5% of income, and in the top bracket the total is trimmed by 2/37. If the standard deduction wins, up to ${usd(p.nonItemizerCharitableCap.single)} (${usd(p.nonItemizerCharitableCap.married)} joint) of charitable gifts is still deducted on top of it.`,
+        `New York itemizing follows the older federal rules: property tax in full, nothing for state or city income tax, and the total is cut by 25% once income passes ${usd(p.nyItemizedAdjustmentStart.single)} (${usd(p.nyItemizedAdjustmentStart.married)} joint) and by 50% past $525,000; above $1M only half of charitable gifts remains. California allows property tax in full but no state income tax or SDI, and above ${usd(p.caItemizedLimitThreshold.single)} (${usd(p.caItemizedLimitThreshold.married)} joint) of income trims the total by the smaller of 6% of the excess or 80% of the deductions.`,
+        'Not modeled when itemizing: the optional sales-tax deduction (relevant in Washington), the loan-size limit on mortgage interest, the percentage limits on charitable gifts, and the alternative minimum tax. Enter amounts that are already within those limits.',
         'Single-wage-earner household. For Married Filing Jointly the model switches to the joint brackets, standard deductions, and the $250k Additional-Medicare threshold, but still treats the salary as ONE earner’s wage for the Social Security cap. Two earners splitting the income would pay slightly less Social Security.',
         '401(k) and deductible IRA lower income tax but NOT FICA. HSA / FSA / Dependent-Care FSA / other pre-tax lower income tax AND FICA (assumed run through payroll).',
         'California does NOT allow the HSA deduction, so the CA column shields the HSA from federal tax and FICA only.',

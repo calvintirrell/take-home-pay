@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { calculate, bracketTax, ficaTax } from './calc'
-import { DEFAULT_RATES_2026, DEFAULT_INPUTS } from './defaultRates'
+import { DEFAULT_RATES_2026, DEFAULT_INPUTS, NO_ITEMIZED } from './defaultRates'
 import type { Inputs } from './types'
 
 const RATES = DEFAULT_RATES_2026
@@ -92,6 +92,7 @@ describe('engine — Married Filing Jointly regression', () => {
   // authoritative Single-case Excel outputs. Case: $260k MFJ, 401k $24,500,
   // family HSA $8,750, Dependent-Care FSA $5,000.
   const mfj: Inputs = {
+    ...NO_ITEMIZED,
     grossSalary: 260000,
     bonus: 0,
     rsuVest: 0,
@@ -145,8 +146,7 @@ describe('engine — Married Filing Jointly regression', () => {
     // Verify the rule directly with a wage above the threshold:
     const fica = ficaTax(300000, RATES.params, 'Married Filing Jointly')
     // SS capped + Medicare on all + 0.9% on (300000-250000)
-    const expected =
-      0.062 * 184500 + 0.0145 * 300000 + 0.009 * (300000 - 250000)
+    const expected = 0.062 * 184500 + 0.0145 * 300000 + 0.009 * (300000 - 250000)
     expect(fica).toBeCloseTo(expected, CENTS)
   })
 })
