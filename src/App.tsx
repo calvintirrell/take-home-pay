@@ -123,6 +123,9 @@ export default function App() {
             taxYear={taxYear}
             budget={budget}
             onChange={setBudget}
+            onApplyItemized={(mortgageInterest, propertyTax) =>
+              setInputs({ ...inputs, itemize: true, mortgageInterest, propertyTax })
+            }
           />
         )}
 

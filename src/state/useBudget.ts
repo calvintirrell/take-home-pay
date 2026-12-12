@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react'
 import { DEFAULT_BUDGET, LOCATION_KEYS, type BudgetInputs } from '../engine/budget'
+import { DEFAULT_MORTGAGE } from '../engine/mortgage'
 
 // The budget tab's choices, remembered on this device so they survive a reload
 // and a switch between tabs.
@@ -15,8 +16,21 @@ export function sanitizeBudget(raw: unknown): BudgetInputs {
   const v = raw as Record<string, unknown>
   const expenses = (v.expenses ?? {}) as Record<string, unknown>
   const moveIn = (v.moveIn ?? {}) as Record<string, unknown>
+  const mortgage = (v.mortgage ?? {}) as Record<string, unknown>
+  const m = DEFAULT_MORTGAGE
   return {
     city: LOCATION_KEYS.includes(v.city as never) ? (v.city as BudgetInputs['city']) : d.city,
+    mode: v.mode === 'buy' ? 'buy' : 'rent',
+    mortgage: {
+      homePrice: num(mortgage.homePrice, m.homePrice),
+      downPaymentPct: Math.min(1, num(mortgage.downPaymentPct, m.downPaymentPct)),
+      ratePct: num(mortgage.ratePct, m.ratePct),
+      termYears: num(mortgage.termYears, m.termYears) || m.termYears,
+      propertyTaxRatePct: num(mortgage.propertyTaxRatePct, m.propertyTaxRatePct),
+      insuranceAnnual: num(mortgage.insuranceAnnual, m.insuranceAnnual),
+      hoaMonthly: num(mortgage.hoaMonthly, m.hoaMonthly),
+      pmiRatePct: num(mortgage.pmiRatePct, m.pmiRatePct),
+    },
     includeSupplemental: v.includeSupplemental === true,
     housingPct: Math.min(1, num(v.housingPct, d.housingPct)),
     expenses: {

@@ -6,6 +6,7 @@ import {
   type MonthlyExpenses,
   type MoveInCosts,
 } from '../engine/budget'
+import type { MortgageInputs } from '../engine/mortgage'
 import type { CalcResults, Inputs } from '../engine/types'
 import type { TaxYear } from '../engine/taxYears'
 import { pct, sanitizeAmount, usd } from '../lib/format'
@@ -16,6 +17,8 @@ interface Props {
   taxYear: TaxYear
   budget: BudgetInputs
   onChange: (next: BudgetInputs) => void
+  /** Send a home's first-year interest and property tax to the calculator's itemized deductions. */
+  onApplyItemized: (mortgageInterest: number, propertyTax: number) => void
 }
 
 const EXPENSE_FIELDS: { key: keyof MonthlyExpenses; label: string; hint: string }[] = [
@@ -92,17 +95,78 @@ function MoneyField({
   )
 }
 
+/** A labeled decimal input with a unit, committed when the field is left. */
+function DecimalField({
+  id,
+  label,
+  hint,
+  value,
+  suffix,
+  onCommit,
+}: {
+  id: string
+  label: string
+  hint?: string
+  value: number
+  suffix: string
+  onCommit: (n: number) => void
+}) {
+  const shown = value === 0 ? '' : String(Number(value.toFixed(4)))
+  return (
+    <div>
+      <label htmlFor={id} className="block text-sm font-medium text-slate-700">
+        {label}
+      </label>
+      <div className="relative mt-1">
+        <input
+          id={id}
+          type="text"
+          inputMode="decimal"
+          defaultValue={shown}
+          key={shown}
+          placeholder="0"
+          onBlur={(e) => onCommit(sanitizeAmount(e.target.value))}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') (e.target as HTMLInputElement).blur()
+          }}
+          className="w-full rounded-md border border-slate-300 bg-white py-2 pl-3 pr-8 text-right font-mono text-slate-900 shadow-sm outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-200"
+        />
+        <span className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400">
+          {suffix}
+        </span>
+      </div>
+      {hint && <p className="mt-1 text-xs text-slate-500">{hint}</p>}
+    </div>
+  )
+}
+
+const TERMS = [30, 20, 15, 10]
+
 /** Negative amounts read as "−$1,234", and tiny ones never as "-$0". */
 function signed(value: number): string {
   if (Math.abs(value) < 0.5) return usd(0)
   return value < 0 ? `−${usd(-value)}` : usd(value)
 }
 
-export function BudgetView({ results, inputs, taxYear, budget, onChange }: Props) {
+export function BudgetView({
+  results,
+  inputs,
+  taxYear,
+  budget,
+  onChange,
+  onApplyItemized,
+}: Props) {
   const b = buildBudget(results, budget)
   const hasSupplemental = results.nyc.income.supplemental > 0
   const set = <K extends keyof BudgetInputs>(key: K, value: BudgetInputs[K]) =>
     onChange({ ...budget, [key]: value })
+
+  const m = budget.mortgage
+  const setMortgage = (patch: Partial<MortgageInputs>) => set('mortgage', { ...m, ...patch })
+  const buying = budget.mode === 'buy'
+  // The slider and the city cards always show the target share; in buy mode the
+  // headline can differ, because it shows what the entered home actually costs.
+  const targetPct = Math.min(1, Math.max(0, budget.housingPct))
 
   const periods: { title: string; p: BudgetPeriod }[] = [
     { title: 'Monthly', p: b.periods.monthly },
@@ -162,7 +226,7 @@ export function BudgetView({ results, inputs, taxYear, budget, onChange }: Props
                   </span>
                 </span>
                 <span className="mt-1 block text-xs text-slate-600">
-                  Housing at {pct(b.housing.pct, 0)}:{' '}
+                  Housing at {pct(targetPct, 0)}:{' '}
                   <span className="font-mono tabular-nums">{usd(c.housing)}</span>
                 </span>
               </button>
@@ -200,7 +264,32 @@ export function BudgetView({ results, inputs, taxYear, budget, onChange }: Props
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
         {/* Housing target */}
         <section aria-label="Housing budget" className={card}>
-          <h2 className={eyebrow}>Housing budget · {b.label}</h2>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className={eyebrow}>Housing budget · {b.label}</h2>
+            <div
+              role="radiogroup"
+              aria-label="Rent or buy"
+              className="inline-flex rounded-lg border border-slate-300 bg-white p-0.5"
+            >
+              {(['rent', 'buy'] as const).map((mode) => (
+                <button
+                  key={mode}
+                  type="button"
+                  role="radio"
+                  aria-checked={budget.mode === mode}
+                  onClick={() => set('mode', mode)}
+                  className={[
+                    'rounded-md px-3 py-1 text-sm outline-none focus-visible:ring-2 focus-visible:ring-sky-300',
+                    budget.mode === mode
+                      ? 'bg-sky-600 font-semibold text-white'
+                      : 'text-slate-600 hover:bg-slate-100',
+                  ].join(' ')}
+                >
+                  {mode === 'rent' ? 'Rent' : 'Buy'}
+                </button>
+              ))}
+            </div>
+          </div>
           <p className="mt-3 font-mono text-4xl font-bold tabular-nums text-slate-900">
             {usd(b.housing.monthly)}
             <span className="ml-2 text-sm font-normal text-slate-500">per month</span>
@@ -223,12 +312,12 @@ export function BudgetView({ results, inputs, taxYear, budget, onChange }: Props
               min={10}
               max={60}
               step={1}
-              value={Math.round(b.housing.pct * 100)}
+              value={Math.round(targetPct * 100)}
               onChange={(e) => set('housingPct', Number(e.target.value) / 100)}
               className="w-full accent-sky-600"
             />
             <span className="w-12 text-right font-mono text-sm tabular-nums text-slate-900">
-              {pct(b.housing.pct, 0)}
+              {pct(targetPct, 0)}
             </span>
           </div>
 
@@ -247,34 +336,241 @@ export function BudgetView({ results, inputs, taxYear, budget, onChange }: Props
         </section>
 
         {/* Approval check */}
-        <section aria-label="Landlord income check" className={card}>
-          <h2 className={eyebrow}>Would a landlord approve it?</h2>
-          <p className="mt-3 text-sm text-slate-700">
-            Landlords in {b.label} commonly ask for {b.approval.label}. On{' '}
-            {usd(b.income.grossAnnual)} of gross pay, the most that rule allows is:
-          </p>
-          <p className="mt-2 font-mono text-2xl font-bold tabular-nums text-slate-900">
-            {usd(b.approval.maxRent)}
-            <span className="ml-2 text-sm font-normal text-slate-500">per month</span>
-          </p>
-          <p
-            role="status"
-            className={[
-              'mt-3 rounded-md px-3 py-2 text-sm font-medium',
-              b.approval.passes
-                ? 'bg-emerald-50 text-emerald-800'
-                : 'bg-amber-50 text-amber-800',
-            ].join(' ')}
-          >
-            {b.approval.passes
-              ? `Your ${usd(b.housing.monthly)} target fits, with ${usd(b.approval.maxRent - b.housing.monthly)} to spare.`
-              : `Your ${usd(b.housing.monthly)} target is ${usd(b.housing.monthly - b.approval.maxRent)} over; expect to need a guarantor or a larger deposit.`}
-          </p>
-          <p className="mt-3 text-xs text-slate-500">
-            A common screening rule, not a guarantee. Individual landlords vary.
-          </p>
-        </section>
+        {!buying && (
+          <section aria-label="Landlord income check" className={card}>
+            <h2 className={eyebrow}>Would a landlord approve it?</h2>
+            <p className="mt-3 text-sm text-slate-700">
+              Landlords in {b.label} commonly ask for {b.approval.label}. On{' '}
+              {usd(b.income.grossAnnual)} of gross pay, the most that rule allows is:
+            </p>
+            <p className="mt-2 font-mono text-2xl font-bold tabular-nums text-slate-900">
+              {usd(b.approval.maxRent)}
+              <span className="ml-2 text-sm font-normal text-slate-500">per month</span>
+            </p>
+            <p
+              role="status"
+              className={[
+                'mt-3 rounded-md px-3 py-2 text-sm font-medium',
+                b.approval.passes
+                  ? 'bg-emerald-50 text-emerald-800'
+                  : 'bg-amber-50 text-amber-800',
+              ].join(' ')}
+            >
+              {b.approval.passes
+                ? `Your ${usd(b.housing.monthly)} target fits, with ${usd(b.approval.maxRent - b.housing.monthly)} to spare.`
+                : `Your ${usd(b.housing.monthly)} target is ${usd(b.housing.monthly - b.approval.maxRent)} over; expect to need a guarantor or a larger deposit.`}
+            </p>
+            <p className="mt-3 text-xs text-slate-500">
+              A common screening rule, not a guarantee. Individual landlords vary.
+            </p>
+          </section>
+        )}
+        {buying && b.purchase && (
+          <section aria-label="Lender income check" className={card}>
+            <h2 className={eyebrow}>Would a lender approve it?</h2>
+            <p className="mt-3 text-sm text-slate-700">
+              Lenders commonly want housing costs within 28% of gross income and all debt
+              payments within 36%. On {usd(b.income.grossAnnual)} of gross pay and{' '}
+              {usd(budget.expenses.debt)} a month of other debt, the most housing cost that
+              allows is:
+            </p>
+            <p className="mt-2 font-mono text-2xl font-bold tabular-nums text-slate-900">
+              {usd(b.purchase.lender.maxHousing)}
+              <span className="ml-2 text-sm font-normal text-slate-500">per month</span>
+            </p>
+            <p
+              role="status"
+              className={[
+                'mt-3 rounded-md px-3 py-2 text-sm font-medium',
+                b.purchase.lender.passesFront && b.purchase.lender.passesBack
+                  ? 'bg-emerald-50 text-emerald-800'
+                  : 'bg-amber-50 text-amber-800',
+              ].join(' ')}
+            >
+              Your {usd(b.housing.monthly)} housing cost is{' '}
+              {pct(b.purchase.lender.frontRatio, 0)} of gross income,{' '}
+              {pct(b.purchase.lender.backRatio, 0)} with other debt:{' '}
+              {b.purchase.lender.passesFront && b.purchase.lender.passesBack
+                ? 'inside both limits.'
+                : `over the ${b.purchase.lender.passesFront ? '36%' : '28%'} limit.`}
+            </p>
+            <p className="mt-3 text-xs text-slate-500">
+              The conventional 28/36 guideline, not a guarantee. Other debt is the “Debt
+              payments” line below.
+            </p>
+          </section>
+        )}
       </div>
+
+      {/* Buying a home */}
+      {buying && b.purchase && (
+        <section aria-label="Buying a home" className={card}>
+          <h2 className={eyebrow}>Buying a home</h2>
+          <p className="mt-1 text-xs text-slate-500">
+            Enter the loan terms to see what your housing budget buys, then a price to see what
+            that home costs each month.
+          </p>
+          <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <MoneyField
+              id="mortgage-homePrice"
+              label="Home price"
+              value={m.homePrice}
+              onChange={(n) => setMortgage({ homePrice: n })}
+            />
+            <DecimalField
+              id="mortgage-down"
+              label="Down payment"
+              suffix="%"
+              value={m.downPaymentPct * 100}
+              onCommit={(n) => setMortgage({ downPaymentPct: Math.min(100, n) / 100 })}
+            />
+            <DecimalField
+              id="mortgage-rate"
+              label="Interest rate"
+              suffix="%"
+              value={m.ratePct}
+              onCommit={(n) => setMortgage({ ratePct: n })}
+            />
+            <div>
+              <label
+                htmlFor="mortgage-term"
+                className="block text-sm font-medium text-slate-700"
+              >
+                Loan term
+              </label>
+              <select
+                id="mortgage-term"
+                value={m.termYears}
+                onChange={(e) => setMortgage({ termYears: Number(e.target.value) })}
+                className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-slate-900 shadow-sm outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-200"
+              >
+                {TERMS.map((years) => (
+                  <option key={years} value={years}>
+                    {years} years
+                  </option>
+                ))}
+              </select>
+            </div>
+            <DecimalField
+              id="mortgage-tax"
+              label="Property tax rate"
+              suffix="%"
+              hint="Yearly tax as a share of the price"
+              value={m.propertyTaxRatePct}
+              onCommit={(n) => setMortgage({ propertyTaxRatePct: n })}
+            />
+            <MoneyField
+              id="mortgage-insurance"
+              label="Home insurance per year"
+              value={m.insuranceAnnual}
+              onChange={(n) => setMortgage({ insuranceAnnual: n })}
+            />
+            <MoneyField
+              id="mortgage-hoa"
+              label="HOA or maintenance per month"
+              value={m.hoaMonthly}
+              onChange={(n) => setMortgage({ hoaMonthly: n })}
+            />
+            <DecimalField
+              id="mortgage-pmi"
+              label="Mortgage insurance rate"
+              suffix="%"
+              hint="Charged while the down payment is under 20%"
+              value={m.pmiRatePct}
+              onCommit={(n) => setMortgage({ pmiRatePct: n })}
+            />
+          </div>
+
+          <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
+            <div aria-label="What your budget buys" role="group">
+              <h3 className="text-sm font-semibold text-slate-800">What your budget buys</h3>
+              {m.ratePct > 0 ? (
+                <>
+                  <p className="mt-2 font-mono text-2xl font-bold tabular-nums text-slate-900">
+                    {usd(b.purchase.affordablePrice)}
+                  </p>
+                  <p className="mt-1 text-xs text-slate-500">
+                    The price at which the monthly cost equals your{' '}
+                    {usd(b.housing.targetMonthly)} target ({pct(budget.housingPct, 0)} of
+                    take-home), with {usd(b.purchase.affordablePrice * m.downPaymentPct)} down.
+                  </p>
+                </>
+              ) : (
+                <p className="mt-2 text-sm text-slate-600">
+                  Enter an interest rate to see the price your budget supports.
+                </p>
+              )}
+            </div>
+
+            <div aria-label="This home each month" role="group">
+              <h3 className="text-sm font-semibold text-slate-800">This home each month</h3>
+              {b.purchase.payment ? (
+                <>
+                  <dl className="mt-2 space-y-1 text-sm">
+                    {(
+                      [
+                        [
+                          'Loan payment (principal + interest)',
+                          b.purchase.payment.principalAndInterest,
+                        ],
+                        ['Property tax', b.purchase.payment.propertyTax],
+                        ['Home insurance', b.purchase.payment.insurance],
+                        ['HOA or maintenance', b.purchase.payment.hoa],
+                        ['Mortgage insurance', b.purchase.payment.pmi],
+                      ] as const
+                    ).map(([label, value]) => (
+                      <div key={label} className="flex items-baseline justify-between gap-4">
+                        <dt className="text-slate-600">{label}</dt>
+                        <dd className="font-mono tabular-nums text-slate-900">{usd(value)}</dd>
+                      </div>
+                    ))}
+                    <div className="flex items-baseline justify-between gap-4 border-t border-slate-200 pt-1">
+                      <dt className="font-semibold text-slate-900">Total monthly cost</dt>
+                      <dd className="font-mono font-semibold tabular-nums text-slate-900">
+                        {usd(b.purchase.payment.total)}
+                      </dd>
+                    </div>
+                    <div className="flex items-baseline justify-between gap-4">
+                      <dt className="text-slate-600">Down payment (cash up front)</dt>
+                      <dd className="font-mono tabular-nums text-slate-900">
+                        {usd(b.purchase.payment.downPayment)}
+                      </dd>
+                    </div>
+                  </dl>
+                  <p className="mt-2 text-xs text-slate-500">
+                    {b.purchase.payment.total > b.housing.targetMonthly
+                      ? `${usd(b.purchase.payment.total - b.housing.targetMonthly)} a month over your ${usd(b.housing.targetMonthly)} target.`
+                      : `${usd(b.housing.targetMonthly - b.purchase.payment.total)} a month under your ${usd(b.housing.targetMonthly)} target.`}{' '}
+                    The budget below uses this home’s cost.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onApplyItemized(
+                        Math.round(b.purchase!.payment!.firstYearInterest),
+                        Math.round(b.purchase!.payment!.propertyTaxAnnual),
+                      )
+                    }
+                    className="mt-3 rounded-md border border-sky-600 px-3 py-1.5 text-sm font-medium text-sky-700 hover:bg-sky-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-300"
+                  >
+                    Use this home in itemized deductions
+                  </button>
+                  <p className="mt-1 text-xs text-slate-500">
+                    Turns itemizing on in the calculator with{' '}
+                    {usd(b.purchase.payment.firstYearInterest)} of first-year mortgage interest
+                    and {usd(b.purchase.payment.propertyTaxAnnual)} of property tax, which
+                    changes your take-home.
+                  </p>
+                </>
+              ) : (
+                <p className="mt-2 text-sm text-slate-600">
+                  Enter a home price to see what it costs each month.
+                </p>
+              )}
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* Budget table */}
       <section aria-label="Budget by period" className={`${card} overflow-x-auto p-0`}>
@@ -284,14 +580,17 @@ export function BudgetView({ results, inputs, taxYear, budget, onChange }: Props
           </caption>
           <thead>
             <tr className="border-b border-slate-200 bg-slate-50">
-              <th scope="col" className="px-4 py-3 text-left font-semibold text-slate-600">
+              <th
+                scope="col"
+                className="px-2 py-3 text-left font-semibold text-slate-600 sm:px-4"
+              >
                 Budget · {b.label}
               </th>
               {periods.map((x) => (
                 <th
                   key={x.title}
                   scope="col"
-                  className="px-4 py-3 text-right font-semibold text-slate-900"
+                  className="px-2 py-3 text-right font-semibold text-slate-900 sm:px-4"
                 >
                   {x.title}
                 </th>
@@ -304,8 +603,8 @@ export function BudgetView({ results, inputs, taxYear, budget, onChange }: Props
                 <th
                   scope="row"
                   className={[
-                    'px-4 py-2 text-left font-normal text-slate-700',
-                    row.emphasis ? 'font-semibold text-slate-900' : 'pl-8',
+                    'px-2 py-2 text-left font-normal text-slate-700 sm:px-4',
+                    row.emphasis ? 'font-semibold text-slate-900' : 'pl-4 sm:pl-8',
                   ].join(' ')}
                 >
                   {row.label}
@@ -316,7 +615,7 @@ export function BudgetView({ results, inputs, taxYear, budget, onChange }: Props
                     <td
                       key={x.title}
                       className={[
-                        'px-4 py-2 text-right font-mono tabular-nums',
+                        'px-2 py-2 text-right font-mono tabular-nums sm:px-4',
                         row.emphasis ? 'font-semibold text-slate-900' : 'text-slate-700',
                         row.signed && value < -0.5 ? 'text-red-700' : '',
                       ].join(' ')}

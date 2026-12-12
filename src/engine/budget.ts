@@ -1,4 +1,13 @@
 import type { CalcResults, LocationKey, LocationResult } from './types'
+import {
+  DEFAULT_MORTGAGE,
+  lenderCheck,
+  maxHomePrice,
+  mortgagePayment,
+  type LenderCheck,
+  type MortgageInputs,
+  type MortgagePayment,
+} from './mortgage'
 
 // ---------------------------------------------------------------------------
 // Budget engine — turns one city's cash take-home into a monthly, six-month and
@@ -47,6 +56,10 @@ export interface MoveInCosts {
 
 export interface BudgetInputs {
   city: LocationKey
+  /** Renting, or buying with a mortgage. */
+  mode: 'rent' | 'buy'
+  /** The home being considered (used in buy mode). */
+  mortgage: MortgageInputs
   /** Count after-tax bonus and RSUs as budget income. Off: regular paychecks only. */
   includeSupplemental: boolean
   /** Housing target as a fraction of monthly take-home (0.3 = 30%). */
@@ -57,6 +70,8 @@ export interface BudgetInputs {
 
 export const DEFAULT_BUDGET: BudgetInputs = {
   city: 'nyc',
+  mode: 'rent',
+  mortgage: DEFAULT_MORTGAGE,
   includeSupplemental: false,
   housingPct: 0.3,
   expenses: {
@@ -107,8 +122,13 @@ export interface BudgetResult {
     excludedSupplemental: number
   }
   housing: {
+    /** Housing as a share of take-home (the target, or what the home actually costs). */
     pct: number
     monthly: number
+    /** The target share applied to take-home, whatever the mode. */
+    targetMonthly: number
+    /** Where `monthly` comes from: the target share, or the entered home's payment. */
+    source: 'target' | 'mortgage'
     tiers: Record<keyof typeof HOUSING_TIERS, number>
     /** Housing as a share of gross monthly pay. */
     shareOfGross: number
@@ -120,6 +140,12 @@ export interface BudgetResult {
     /** Whether the housing target fits under the income rule. */
     passes: boolean
   }
+  /** Buy mode only: what the target supports, the entered home's cost, and the lender's test. */
+  purchase: {
+    affordablePrice: number
+    payment: MortgagePayment | null
+    lender: LenderCheck
+  } | null
   expensesMonthly: number
   moveInTotal: number
   periods: { monthly: BudgetPeriod; sixMonth: BudgetPeriod; yearly: BudgetPeriod }
@@ -156,8 +182,15 @@ export function buildBudget(results: CalcResults, inputs: BudgetInputs): BudgetR
   const r = results[inputs.city]
   const basis = incomeBasis(r, inputs.includeSupplemental)
   const monthly = basis.annual / 12
-  const pct = clampPct(inputs.housingPct)
-  const housing = monthly * pct
+  const targetPct = clampPct(inputs.housingPct)
+  const targetMonthly = monthly * targetPct
+
+  // In buy mode, once a price is entered, the home's real monthly cost is the housing line.
+  const buying = inputs.mode === 'buy'
+  const payment =
+    buying && inputs.mortgage.homePrice > 0 ? mortgagePayment(inputs.mortgage) : null
+  const housing = payment ? payment.total : targetMonthly
+  const pct = payment ? (monthly === 0 ? 0 : housing / monthly) : targetPct
 
   const rule = INCOME_RULES[inputs.city]
   const maxRent = basis.grossAnnual / rule.annualMultiple
@@ -195,6 +228,8 @@ export function buildBudget(results: CalcResults, inputs: BudgetInputs): BudgetR
     housing: {
       pct,
       monthly: housing,
+      targetMonthly,
+      source: payment ? 'mortgage' : 'target',
       tiers: {
         comfortable: monthly * HOUSING_TIERS.comfortable,
         standard: monthly * HOUSING_TIERS.standard,
@@ -208,6 +243,13 @@ export function buildBudget(results: CalcResults, inputs: BudgetInputs): BudgetR
       maxRent,
       passes: housing <= maxRent,
     },
+    purchase: buying
+      ? {
+          affordablePrice: maxHomePrice(targetMonthly, inputs.mortgage),
+          payment,
+          lender: lenderCheck(housing, inputs.expenses.debt, basis.grossAnnual),
+        }
+      : null,
     expensesMonthly: spending + savings,
     moveInTotal,
     periods,
@@ -225,7 +267,7 @@ export function buildBudget(results: CalcResults, inputs: BudgetInputs): BudgetR
         key,
         label: c.label,
         monthlyIncome: b.annual / 12,
-        housing: (b.annual / 12) * pct,
+        housing: (b.annual / 12) * targetPct,
         approvalMaxRent: b.grossAnnual / INCOME_RULES[key].annualMultiple,
       }
     }),
