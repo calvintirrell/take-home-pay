@@ -11,6 +11,8 @@ import { NotesPanel } from './components/NotesPanel'
 import { TaxYearToggle } from './components/TaxYearToggle'
 import { useRates } from './state/useRates'
 import { useTaxYear } from './state/useTaxYear'
+import { useBudget } from './state/useBudget'
+import { BudgetView } from './components/BudgetView'
 import { decodeInputs } from './lib/shareUrl'
 
 // Recharts is heavy; load it on demand so the initial bundle stays small.
@@ -32,9 +34,34 @@ function initialInputs(): Inputs {
   return fromUrl ?? DEFAULT_INPUTS
 }
 
+type View = 'calculator' | 'budget'
+
+const VIEWS: { key: View; label: string }[] = [
+  { key: 'calculator', label: 'Calculator' },
+  { key: 'budget', label: 'Budget' },
+]
+
+/** The Budget tab is addressed as #budget; anything else is the calculator. */
+function viewFromHash(): View {
+  return window.location.hash === '#budget' ? 'budget' : 'calculator'
+}
+
 export default function App() {
   const [inputs, setInputs] = useState<Inputs>(initialInputs)
   const [taxYear, setTaxYear] = useTaxYear()
+  const [budget, setBudget] = useBudget()
+  const [view, setViewState] = useState<View>(viewFromHash)
+
+  const setView = (next: View) => {
+    setViewState(next)
+    // Keep the tab in the address bar so a reload or a shared link lands on it.
+    const { pathname, search } = window.location
+    window.history.replaceState(
+      null,
+      '',
+      `${pathname}${search}${next === 'budget' ? '#budget' : ''}`,
+    )
+  }
   const { rates, setRates, reset, isModified } = useRates(taxYear)
 
   const results = useMemo(() => calculate(inputs, rates), [inputs, rates])
@@ -65,30 +92,68 @@ export default function App() {
           </p>
         </header>
 
-        <main className="mt-8 grid grid-cols-1 items-start gap-6 lg:grid-cols-[360px_1fr]">
-          <div className="space-y-6 lg:sticky lg:top-6">
-            <InputsPanel inputs={inputs} onChange={setInputs} taxYear={taxYear} />
-            <PaycheckCard results={results} />
-          </div>
-          <div className="space-y-6">
-            <ResultsTable results={results} />
-            <Suspense fallback={<ChartFallback />}>
-              <BreakdownChart results={results} />
-            </Suspense>
-          </div>
-        </main>
-
-        <div className="mt-6 space-y-6">
-          <ShareBar inputs={inputs} taxYear={taxYear} />
-          <RatesEditor
-            taxYear={taxYear}
-            rates={rates}
-            onChange={setRates}
-            onReset={reset}
-            isModified={isModified}
-          />
-          <NotesPanel taxYear={taxYear} />
+        <div
+          role="tablist"
+          aria-label="View"
+          className="mt-6 inline-flex rounded-lg border border-slate-300 bg-white p-0.5 shadow-sm"
+        >
+          {VIEWS.map((v) => (
+            <button
+              key={v.key}
+              type="button"
+              role="tab"
+              aria-selected={view === v.key}
+              onClick={() => setView(v.key)}
+              className={[
+                'rounded-md px-4 py-1.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-sky-300',
+                view === v.key
+                  ? 'bg-sky-600 font-semibold text-white'
+                  : 'text-slate-600 hover:bg-slate-100',
+              ].join(' ')}
+            >
+              {v.label}
+            </button>
+          ))}
         </div>
+
+        {view === 'budget' && (
+          <BudgetView
+            results={results}
+            inputs={inputs}
+            taxYear={taxYear}
+            budget={budget}
+            onChange={setBudget}
+          />
+        )}
+
+        {view === 'calculator' && (
+          <>
+            <main className="mt-8 grid grid-cols-1 items-start gap-6 lg:grid-cols-[360px_1fr]">
+              <div className="space-y-6 lg:sticky lg:top-6">
+                <InputsPanel inputs={inputs} onChange={setInputs} taxYear={taxYear} />
+                <PaycheckCard results={results} />
+              </div>
+              <div className="space-y-6">
+                <ResultsTable results={results} />
+                <Suspense fallback={<ChartFallback />}>
+                  <BreakdownChart results={results} />
+                </Suspense>
+              </div>
+            </main>
+
+            <div className="mt-6 space-y-6">
+              <ShareBar inputs={inputs} taxYear={taxYear} />
+              <RatesEditor
+                taxYear={taxYear}
+                rates={rates}
+                onChange={setRates}
+                onReset={reset}
+                isModified={isModified}
+              />
+              <NotesPanel taxYear={taxYear} />
+            </div>
+          </>
+        )}
 
         <footer className="mt-10 border-t border-slate-200 pt-6 text-xs text-slate-500">
           <p>

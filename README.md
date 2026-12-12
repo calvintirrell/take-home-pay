@@ -67,3 +67,11 @@ California returns each take the larger of standard and itemized. The federal si
 state-and-local-tax cap and its phase-down, the 0.5% charitable floor and the top-bracket trim;
 New York and California apply their own high-income cut-backs. The results show which method
 each return used and what itemizing saves.
+
+### Budget tab
+
+Pick the city you would move to and the app turns its take-home into a monthly, six-month and
+yearly budget built around housing: a rent target as a share of take-home, the most a landlord's
+usual income rule would approve (40× the rent in NYC, 3× monthly elsewhere), your other spending
+and move-in costs, what is left, and how long an emergency fund would take to build. Rules of
+thumb for planning, not advice.
