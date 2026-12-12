@@ -1,7 +1,9 @@
 import type { Bracket, FilingPair, RateTables } from '../engine/types'
+import type { TaxYear } from '../engine/taxYears'
 import { sanitizeAmount } from '../lib/format'
 
 interface Props {
+  taxYear: TaxYear
   rates: RateTables
   onChange: (next: RateTables) => void
   onReset: () => void
@@ -115,7 +117,7 @@ function CompactInput({
   )
 }
 
-export function RatesEditor({ rates, onChange, onReset, isModified }: Props) {
+export function RatesEditor({ taxYear, rates, onChange, onReset, isModified }: Props) {
   const updateBracket = (
     table: BracketTableKey,
     index: number,
@@ -148,7 +150,7 @@ export function RatesEditor({ rates, onChange, onReset, isModified }: Props) {
         <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4">
           <span>
             <span className="text-xs font-semibold uppercase tracking-widest text-sky-600">
-              Rate tables · 2026
+              Rate tables · {taxYear}
             </span>
             <span className="ml-2 text-xs text-slate-500">
               edit a value only if a law/rate changes — click to expand
@@ -169,7 +171,7 @@ export function RatesEditor({ rates, onChange, onReset, isModified }: Props) {
               }}
               className="rounded-md border border-slate-300 px-3 py-1 text-xs font-medium text-slate-700 enabled:hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
             >
-              Reset to 2026 defaults
+              Reset to {taxYear} defaults
             </button>
           </span>
         </summary>

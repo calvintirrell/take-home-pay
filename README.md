@@ -1,8 +1,9 @@
-# Take-Home Pay Calculator (2026)
+# Take-Home Pay Calculator (2026 · 2027)
 
 **▶ Live: https://calvintirrell.github.io/take-home-pay/**
 
-An interactive web app that models 2026 take-home pay and taxes for a single W-2 earner,
+An interactive web app that models take-home pay and taxes for a single W-2 earner, for
+**tax year 2026 or 2027** (switch at the top of the page),
 comparing three locations side by side: **New York City**, **Seattle (WA)**, and the
 **SF Bay Area (CA)**. It is a faithful recreation of an Excel tax model, rebuilt as a
 client-side React app with editable rate tables and added charts/sharing.
@@ -36,5 +37,16 @@ Built in phases — see [`GAME_PLAN.md`](./GAME_PLAN.md) for the full plan and
 
 All computation is deterministic and runs entirely in the browser. The calculation engine
 (`src/engine/`) is a pure, framework-free TypeScript module validated to the cent against the
-original spreadsheet. The 2026 rate tables (federal / NY / NYC / CA brackets and parameters)
-are editable in the UI and persisted locally.
+original spreadsheet. The rate tables (federal / NY / NYC / CA brackets and parameters)
+are editable in the UI and persisted locally, separately for each tax year.
+
+### Tax years
+
+- **2026** — ported verbatim from the source workbook (the parity baseline).
+- **2027** — compiled December 2026 from the published figures: IRS Rev. Proc. 2026-35,
+  the SSA wage base, New York's 2027 rate step, California's latest indexed brackets (the
+  ones its 2027 withholding schedules use — the FTB publishes tax-year-2027 values in autumn
+  2027), and the 2027 CA SDI / WA PFML / NY PFL rates. The federal and California tables are
+  tested against the cumulative amounts printed in those documents.
+
+The year travels in share links as `y=`; links made before the switch existed open on 2026.

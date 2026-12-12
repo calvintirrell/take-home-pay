@@ -1,52 +1,68 @@
+import { TAX_YEAR_INFO, type TaxYear } from '../engine/taxYears'
+
 // Assumptions, caveats, and sources — ported from the "Notes & assumptions"
-// sheet of the source workbook.
+// sheet of the source workbook. Figures that change by year (rates quoted in the
+// text, the IRA phase-out, the source line) are read from the selected year.
 
 interface NoteGroup {
   heading: string
   items: string[]
 }
 
-const GROUPS: NoteGroup[] = [
-  {
-    heading: 'What this model does',
-    items: [
-      'Computes 2026 federal, state, local, and payroll deductions for one wage-earner in three locations: New York City (NY state + NYC tax), Seattle (Washington — no income tax), and the SF Bay Area (California).',
-      'Change any input and every number updates.',
-    ],
-  },
-  {
-    heading: 'How to read it',
-    items: [
-      'Pre-tax contributions are NOT lost — they move into your own 401(k)/HSA/etc. and lower your taxable income.',
-      '“Cash take-home” is what hits your bank now. “Total value retained” = cash + the money in your accounts.',
-      'The gap between those two is exactly the tax your contributions saved (see the memo line).',
-    ],
-  },
-  {
-    heading: 'Key assumptions',
-    items: [
-      'Standard deduction (federal, NY, and CA) — no itemizing modeled.',
-      'Single-wage-earner household. For Married Filing Jointly the model switches to the joint brackets, standard deductions, and the $250k Additional-Medicare threshold, but still treats the salary as ONE earner’s wage for the Social Security cap. Two earners splitting the income would pay slightly less Social Security.',
-      '401(k) and deductible IRA lower income tax but NOT FICA. HSA / FSA / Dependent-Care FSA / other pre-tax lower income tax AND FICA (assumed run through payroll).',
-      'California does NOT allow the HSA deduction, so the CA column shields the HSA from federal tax and FICA only.',
-      'CA SDI (1.3%), WA Cares (0.58%), and WA PFML (0.807%) are charged on GROSS wages and are not reduced by pre-tax contributions.',
-    ],
-  },
-  {
-    heading: 'Precision caveats',
-    items: [
-      'New York applies a “tax-benefit recapture” above ~$107,650 of income that gradually claws back the value of its lower brackets. This model uses the straight bracket method, so the real NY state figure can run a few hundred dollars higher at these income levels.',
-      'NY Paid Family Leave is approximated (0.388% of wages, capped). Bracket thresholds are 2026 figures; CA brackets/standard deduction use the latest published inflation-indexed values.',
-      'Estimates for planning only — not tax advice. Confirm with a CPA before relying on these for filing.',
-      'Traditional IRA: the deduction phases out for a single filer covered by a workplace plan between $81k–$91k of income (and is unavailable above), so most people at these salaries should leave it at $0 and use a backdoor Roth.',
-    ],
-  },
-]
+/** A stored fraction as a percentage without float noise: 0.00807 → "0.807%". */
+function pctText(fraction: number): string {
+  return `${Number((fraction * 100).toFixed(4))}%`
+}
 
-const SOURCES =
-  'Sources: IRS Rev. Proc. 2025-32 & IR-2025-111; NY Dept. of Taxation & Finance (2026 budget rate cuts); NYC Dept. of Finance; California FTB & EDD (2026 SDI 1.3%); WA ESD (2026 PFML 1.13% / WA Cares 0.58%). Compiled June 2026.'
+/** Dollars as a rounded "$81k". */
+function kText(amount: number): string {
+  return `$${Math.round(amount / 1000)}k`
+}
 
-export function NotesPanel() {
+function buildGroups(taxYear: TaxYear): NoteGroup[] {
+  const info = TAX_YEAR_INFO[taxYear]
+  const p = info.rates.params
+  const [iraLow, iraHigh] = info.limits.iraPhaseOutSingle
+  return [
+    {
+      heading: 'What this model does',
+      items: [
+        `Computes ${taxYear} federal, state, local, and payroll deductions for one wage-earner in three locations: New York City (NY state + NYC tax), Seattle (Washington — no income tax), and the SF Bay Area (California).`,
+        'Change any input and every number updates.',
+      ],
+    },
+    {
+      heading: 'How to read it',
+      items: [
+        'Pre-tax contributions are NOT lost — they move into your own 401(k)/HSA/etc. and lower your taxable income.',
+        '“Cash take-home” is what hits your bank now. “Total value retained” = cash + the money in your accounts.',
+        'The gap between those two is exactly the tax your contributions saved (see the memo line).',
+      ],
+    },
+    {
+      heading: 'Key assumptions',
+      items: [
+        'Standard deduction (federal, NY, and CA) — no itemizing modeled.',
+        'Single-wage-earner household. For Married Filing Jointly the model switches to the joint brackets, standard deductions, and the $250k Additional-Medicare threshold, but still treats the salary as ONE earner’s wage for the Social Security cap. Two earners splitting the income would pay slightly less Social Security.',
+        '401(k) and deductible IRA lower income tax but NOT FICA. HSA / FSA / Dependent-Care FSA / other pre-tax lower income tax AND FICA (assumed run through payroll).',
+        'California does NOT allow the HSA deduction, so the CA column shields the HSA from federal tax and FICA only.',
+        `CA SDI (${pctText(p.caSdiRate)}), WA Cares (${pctText(p.waCaresRate)}), and WA PFML (${pctText(p.waPfmlRate)}) are charged on GROSS wages and are not reduced by pre-tax contributions.`,
+      ],
+    },
+    {
+      heading: 'Precision caveats',
+      items: [
+        'New York applies a “tax-benefit recapture” above ~$107,650 of income that gradually claws back the value of its lower brackets. This model uses the straight bracket method, so the real NY state figure can run a few hundred dollars higher at these income levels.',
+        `NY Paid Family Leave is approximated (${pctText(p.nyPflRate)} of wages, capped). Bracket thresholds are ${taxYear} figures; ${info.caBracketNote}`,
+        'Estimates for planning only — not tax advice. Confirm with a CPA before relying on these for filing.',
+        `Traditional IRA: the deduction phases out for a single filer covered by a workplace plan between ${kText(iraLow)}–${kText(iraHigh)} of income (and is unavailable above), so most people at these salaries should leave it at $0 and use a backdoor Roth.`,
+      ],
+    },
+  ]
+}
+
+export function NotesPanel({ taxYear }: { taxYear: TaxYear }) {
+  const groups = buildGroups(taxYear)
   return (
     <section
       aria-label="Notes and assumptions"
@@ -57,23 +73,30 @@ export function NotesPanel() {
           <span className="text-xs font-semibold uppercase tracking-widest text-sky-600">
             Notes &amp; assumptions
           </span>
-          <span className="ml-2 text-xs text-slate-500">methodology, caveats, sources — click to expand</span>
+          <span className="ml-2 text-xs text-slate-500">
+            methodology, caveats, sources — click to expand
+          </span>
         </summary>
         <div className="space-y-6 border-t border-slate-100 px-5 py-6">
-          {GROUPS.map((g) => (
+          {groups.map((g) => (
             <div key={g.heading}>
               <h4 className="text-sm font-semibold text-slate-800">{g.heading}</h4>
               <ul className="mt-2 space-y-1.5">
                 {g.items.map((item, i) => (
                   <li key={i} className="flex gap-2 text-sm text-slate-600">
-                    <span className="mt-1.5 h-1 w-1 flex-none rounded-full bg-slate-300" aria-hidden />
+                    <span
+                      className="mt-1.5 h-1 w-1 flex-none rounded-full bg-slate-300"
+                      aria-hidden
+                    />
                     <span>{item}</span>
                   </li>
                 ))}
               </ul>
             </div>
           ))}
-          <p className="border-t border-slate-100 pt-4 text-xs text-slate-400">{SOURCES}</p>
+          <p className="border-t border-slate-100 pt-4 text-xs text-slate-400">
+            {TAX_YEAR_INFO[taxYear].sources}
+          </p>
         </div>
       </details>
     </section>

@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "2026 take-home pay & tax comparison calculator (NYC · Seattle · SF Bay) — React SPA recreation of the Excel model.",
+  "description": "Take-home pay & tax comparison calculator, 2026 and 2027 (NYC · Seattle · SF Bay) — React SPA recreation of the Excel model.",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",

@@ -6,7 +6,12 @@ This file records the last completed phase. Updated at every phase boundary, imm
 
 ---
 
-## Workflow rule (per user, locked)
+## Workflow rule from 2026-12-11 (per user — replaces the rule below)
+Work one item at a time. For each item: **test thoroughly until there are zero errors**
+(tests + typecheck + build) → update this tracker → secret-scan, commit, push → go straight
+on to the next item. No approval wait between items.
+
+## Workflow rule (per user, locked) — superseded 2026-12-11, kept for history
 After completing each phase, in order:
 1. **Test for errors** — run tests/typecheck/build; fix and **repeat the build→test cycle until the whole project works with zero errors**.
 2. Update this tracker with the phase just finished.
@@ -39,6 +44,18 @@ Legend: ⬜ Not started · 🟡 In progress · ✅ Complete
 
 ---
 
+## Post-launch items (queued 2026-12-11)
+
+| # | Item | Status | Completed |
+|---|---|---|---|
+| 1 | 2027 tax year | ✅ Complete | 2026-12-11 |
+| 2 | RSU / bonus income (supplemental pay) | ⬜ Not started | |
+| 3 | Itemized deductions | ⬜ Not started | |
+
+**▶ Resume point:** item 1 is shipped; item 2 (RSU / bonus income) is next.
+
+---
+
 ## Log
 
 _(Newest entries appended here as phases complete.)_
@@ -53,3 +70,4 @@ _(Newest entries appended here as phases complete.)_
 - **✅ Phase 5 — Polish & responsive (2026-07-01).** `ResultsTable` now renders **two views**: the desktop comparison table (hidden on mobile) plus **stacked per-location cards** (`md:hidden`) so narrow screens get a readable card each for NYC/Seattle/SF instead of a horizontal-scroll table. A11y: table `<caption>` (sr-only) + `<th scope="col/row">` header semantics; **screen-reader summary** of the chart (values as text) with the visual container marked `aria-hidden`; contrast bumps (helper text slate-400→slate-500 to meet WCAG AA in PaycheckCard/RatesEditor/NotesPanel). Layout: left input column made `lg:sticky`. **Verified error-free:** 53 tests pass (added `responsive.test.tsx` ×2: per-location mobile card headings, chart SR-summary; updated App/RatesEditor selectors for the new `<th>`/dual-view DOM), typecheck + build clean (code-split preserved), dev server → HTTP 200 no errors. **← REVIEW CHECKPOINT: awaiting sign-off before Phase 6 (final validation).**
 - **✅ Phase 6 — Final validation (2026-07-01).** Added `src/engine/scenarios.test.ts` — data-driven cross-validation of the TS engine vs the independent Python oracle (Excel-faithful) across **9 diverse scenarios**: $10k (below std deduction), $40k/$80k/$180k Single, $500k & $1M (SS cap + Additional Medicare + top brackets), $150k/$260k/$600k MFJ with family contributions. Engine matches taxes/cash/tax-saved **to within $0.01** on all. Surfaced a real model behavior (not a bug): at $10k, SF cash > Seattle because WA's uncapped Cares+PFML exceed CA SDI while CA income tax ≈ $0 — invariant test corrected to "Seattle wins at $40k+". **64 tests pass, stable across 2 consecutive runs** (fixed lazy-chart `findByText` flakiness with a 5s timeout). Clean production build (code-split: 70 kB gzip main + 110 kB chart chunk); **preview server serves the built artifact** at HTTP 200 for root + shared-link with `/take-home-pay/` base path baked in. **← REVIEW CHECKPOINT: awaiting sign-off before Phase 7 (deploy to GitHub Pages — needs user to enable Pages).**
 - **✅ Phase 7 — Deploy to GitHub Pages (2026-07-01).** Added `.github/workflows/deploy.yml` (on push to `main` + manual dispatch: `npm ci` → `npm test` → `npm run build` → upload `dist/` → `actions/deploy-pages@v4`; permissions pages:write + id-token:write; concurrency group). Enabled Pages via API with `build_type=workflow`. First run **succeeded** (build+test job 25s, deploy job 23s). **Live site verified HTTP 200** at https://calvintirrell.github.io/take-home-pay/ with `/take-home-pay/` base-path assets reachable. (Benign annotation: GitHub Node-20→24 runtime deprecation for v4 actions — GitHub-side, no action needed.) **PROJECT COMPLETE.**
+- **✅ Item 1 — 2027 tax year (2026-12-11).** A tax-year switch (2026 / 2027) in the page header drives everything: rate tables, contribution-limit hints, the rate editor (its own saved edits and reset per year, 2026 still under `thp.rates.v1`, 2027 under `thp.rates.2027.v1`), the notes and source line, and share links (`y=`; a link with no year opens on 2026 so links made before the switch keep their meaning). The chosen year is remembered on the device. New: `src/engine/taxYears.ts` (years, per-year limits and sources), `DEFAULT_RATES_2027` in `defaultRates.ts`, `src/state/useTaxYear.ts`, `src/components/TaxYearToggle.tsx`. The engine is unchanged — it takes whichever table it is handed. **2027 sources:** IRS Rev. Proc. 2026-35 (brackets, standard deduction $16,600 / $33,200); SSA wage base $192,300; NY 2027 step of the FY2026 rate cut (five lowest rates down another 0.1 point, FY2027 budget changed no rates); NYC unchanged; California = FTB's latest indexed brackets, standard deduction $5,900 / $11,800 and exemption credit $158 / $316, as used by the EDD 2027 withholding schedules (the FTB publishes tax-year-2027 values in autumn 2027, so that table should be refreshed then); CA SDI 1.4%; WA PFML 1.2% × 70.7% = 0.8484% capped at $192,300; WA Cares 0.58%; NY PFL 0.452% up to $451.81. **Verified error-free:** 206 tests pass (was 64), stable across 2 runs; typecheck and production build clean (71 kB gzip main + 110 kB chart chunk). The 2027 federal and California tables are checked against the cumulative amounts printed in the IRS and EDD documents, and 10 full scenarios match an independent Python oracle that parses those tables from the documents' text. Checked in Chrome against the production build: toggling the year flips the default scenario between $98,972 / $110,172 / $100,013 (2026) and $99,423 / $110,456 / $100,435 (2027), no console errors. **Also fixed:** the 2026 Dependent Care FSA hint said $5,000 ($2,500 MFS); the 2026 limit is $7,500 ($3,750 MFS). **Noticed, not changed** (2026 stays to-the-cent with the workbook): the 2026 table's NY PFL figure (0.388%, $400 cap) and California brackets are older than the values actually published for 2026.

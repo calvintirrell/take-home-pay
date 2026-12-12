@@ -1,18 +1,20 @@
 import { useState } from 'react'
 import type { Inputs } from '../engine/types'
+import type { TaxYear } from '../engine/taxYears'
 import { buildShareUrl } from '../lib/shareUrl'
 
 interface Props {
   inputs: Inputs
+  taxYear: TaxYear
 }
 
 type CopyState = 'idle' | 'copied' | 'error'
 
-export function ShareBar({ inputs }: Props) {
+export function ShareBar({ inputs, taxYear }: Props) {
   const [state, setState] = useState<CopyState>('idle')
 
   const onCopy = async () => {
-    const url = buildShareUrl(inputs)
+    const url = buildShareUrl(inputs, taxYear)
     try {
       if (navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(url)
@@ -35,7 +37,7 @@ export function ShareBar({ inputs }: Props) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-5 py-3 shadow-sm">
       <p className="text-sm text-slate-600">
-        Share this scenario — your inputs are encoded in the link.
+        Share this scenario — your inputs and the tax year are encoded in the link.
       </p>
       <button
         type="button"

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { encodeInputs, decodeInputs } from './shareUrl'
+import { encodeInputs, decodeInputs, decodeTaxYear, buildShareUrl } from './shareUrl'
 import { DEFAULT_INPUTS } from '../engine/defaultRates'
 import type { Inputs } from '../engine/types'
 
@@ -41,5 +41,50 @@ describe('shareUrl encode/decode', () => {
     expect(
       encodeInputs({ ...DEFAULT_INPUTS, filingStatus: 'Married Filing Jointly' }),
     ).toContain('fs=m')
+  })
+})
+
+describe('tax year in share links', () => {
+  it('encodes the year as y, defaulting to 2026', () => {
+    expect(new URLSearchParams(encodeInputs(DEFAULT_INPUTS)).get('y')).toBe('2026')
+    expect(new URLSearchParams(encodeInputs(DEFAULT_INPUTS, 2026)).get('y')).toBe('2026')
+    expect(new URLSearchParams(encodeInputs(DEFAULT_INPUTS, 2027)).get('y')).toBe('2027')
+  })
+
+  it('round-trips the year alongside the inputs', () => {
+    const qs = '?' + encodeInputs({ ...DEFAULT_INPUTS, grossSalary: 321000 }, 2027)
+    expect(decodeTaxYear(qs)).toBe(2027)
+    expect(decodeInputs(qs)).toEqual({ ...DEFAULT_INPUTS, grossSalary: 321000 })
+    expect(decodeTaxYear('?' + encodeInputs(DEFAULT_INPUTS, 2026))).toBe(2026)
+  })
+
+  it('returns null when the link carries nothing of ours', () => {
+    expect(decodeTaxYear('')).toBeNull()
+    expect(decodeTaxYear('?utm_source=foo')).toBeNull()
+  })
+
+  it('treats a link with inputs but no year as 2026 (links made before the switch)', () => {
+    expect(decodeTaxYear('?g=120000&fs=s&k=0&hsa=0')).toBe(2026)
+  })
+
+  it.each(['2025', '2028', 'abc', '', '2027.5', '-2027'])(
+    'falls back to 2026 for an unsupported year %j',
+    (bad) => {
+      expect(decodeTaxYear(`?y=${bad}`)).toBe(2026)
+      expect(decodeTaxYear(`?g=1000&y=${bad}`)).toBe(2026)
+    },
+  )
+
+  it('a year-only link still decodes: default inputs, that year', () => {
+    expect(decodeTaxYear('?y=2027')).toBe(2027)
+    expect(decodeInputs('?y=2027')).toBeNull() // App falls back to DEFAULT_INPUTS
+  })
+
+  it('buildShareUrl puts the year in an absolute URL on the current page', () => {
+    const url = new URL(buildShareUrl(DEFAULT_INPUTS, 2027))
+    expect(url.origin).toBe(window.location.origin)
+    expect(url.pathname).toBe(window.location.pathname)
+    expect(url.searchParams.get('y')).toBe('2027')
+    expect(url.searchParams.get('g')).toBe('180000')
   })
 })

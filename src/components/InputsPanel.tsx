@@ -1,23 +1,51 @@
 import type { Inputs, FilingStatus } from '../engine/types'
-import { sanitizeAmount } from '../lib/format'
+import { TAX_YEAR_INFO, type TaxYear } from '../engine/taxYears'
+import { sanitizeAmount, usd } from '../lib/format'
 
 interface Props {
   inputs: Inputs
   onChange: (next: Inputs) => void
+  taxYear: TaxYear
 }
 
-const CONTRIB_FIELDS: {
+interface ContribField {
   key: keyof Inputs
   label: string
   hint: string
-}[] = [
-  { key: 'contrib401k', label: '401(k) / 403(b)', hint: '2026 max $24,500 (+$8,000 if 50+)' },
-  { key: 'hsa', label: 'HSA contribution', hint: '2026 max $4,400 self / $8,750 family' },
-  { key: 'healthFsa', label: 'Health FSA', hint: '2026 max $3,400' },
-  { key: 'dependentCareFsa', label: 'Dependent Care FSA', hint: '2026 max $5,000 ($2,500 if MFS)' },
-  { key: 'traditionalIra', label: 'Traditional IRA (deductible)', hint: 'Max $7,500 — only if eligible*' },
-  { key: 'otherPreTax', label: 'Other pre-tax (commuter, premiums)', hint: 'e.g. transit up to $340/mo' },
-]
+}
+
+/** The contribution fields, with hints quoting the selected year's limits. */
+function contribFields(taxYear: TaxYear): ContribField[] {
+  const l = TAX_YEAR_INFO[taxYear].limits
+  return [
+    {
+      key: 'contrib401k',
+      label: '401(k) / 403(b)',
+      hint: `${taxYear} max ${usd(l.contrib401k)} (+${usd(l.catchUp401k)} if 50+)`,
+    },
+    {
+      key: 'hsa',
+      label: 'HSA contribution',
+      hint: `${taxYear} max ${usd(l.hsaSelf)} self / ${usd(l.hsaFamily)} family`,
+    },
+    { key: 'healthFsa', label: 'Health FSA', hint: `${taxYear} max ${usd(l.healthFsa)}` },
+    {
+      key: 'dependentCareFsa',
+      label: 'Dependent Care FSA',
+      hint: `${taxYear} max ${usd(l.dependentCareFsa)} (${usd(l.dependentCareFsaMfs)} if MFS)`,
+    },
+    {
+      key: 'traditionalIra',
+      label: 'Traditional IRA (deductible)',
+      hint: `Max ${usd(l.ira)} — only if eligible*`,
+    },
+    {
+      key: 'otherPreTax',
+      label: 'Other pre-tax (commuter, premiums)',
+      hint: `e.g. transit up to ${usd(l.transitMonthly)}/mo`,
+    },
+  ]
+}
 
 /** A labeled currency input with a $ adornment and helper hint. */
 function CurrencyField({
@@ -57,7 +85,7 @@ function CurrencyField({
   )
 }
 
-export function InputsPanel({ inputs, onChange }: Props) {
+export function InputsPanel({ inputs, onChange, taxYear }: Props) {
   const set = <K extends keyof Inputs>(key: K, value: Inputs[K]) =>
     onChange({ ...inputs, [key]: value })
 
@@ -101,7 +129,7 @@ export function InputsPanel({ inputs, onChange }: Props) {
             Pre-tax contributions
           </h3>
           <div className="mt-4 space-y-5">
-            {CONTRIB_FIELDS.map((f) => (
+            {contribFields(taxYear).map((f) => (
               <CurrencyField
                 key={f.key}
                 id={f.key}

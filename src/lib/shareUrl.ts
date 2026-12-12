@@ -1,9 +1,11 @@
 import type { Inputs } from '../engine/types'
 import { DEFAULT_INPUTS } from '../engine/defaultRates'
+import { DEFAULT_TAX_YEAR, isTaxYear, type TaxYear } from '../engine/taxYears'
 
 // Encodes/decodes the user inputs into short URL query params so a scenario can
 // be shared by copying the link. Only inputs travel in the URL; edited rate
-// tables stay in localStorage (they would bloat the link).
+// tables stay in localStorage (they would bloat the link). The tax year rides
+// along as `y` so the link reopens on the same year's rates.
 
 const SHORT = {
   grossSalary: 'g',
@@ -16,6 +18,9 @@ const SHORT = {
   otherPreTax: 'o',
 } as const
 
+/** Query param carrying the tax year. */
+const YEAR_PARAM = 'y'
+
 const NUMERIC_KEYS: (keyof typeof SHORT)[] = [
   'grossSalary',
   'contrib401k',
@@ -27,8 +32,9 @@ const NUMERIC_KEYS: (keyof typeof SHORT)[] = [
 ]
 
 /** Serialize inputs into a query string (no leading "?"). */
-export function encodeInputs(inputs: Inputs): string {
+export function encodeInputs(inputs: Inputs, taxYear: TaxYear = DEFAULT_TAX_YEAR): string {
   const p = new URLSearchParams()
+  p.set(YEAR_PARAM, String(taxYear))
   for (const key of NUMERIC_KEYS) {
     p.set(SHORT[key], String(inputs[key]))
   }
@@ -65,8 +71,21 @@ export function decodeInputs(search: string): Inputs | null {
   }
 }
 
+/**
+ * Read the tax year from a query string. Returns null when the link carries
+ * nothing of ours. A link that has inputs but no (valid) `y` predates the year
+ * switch, so it means the default year.
+ */
+export function decodeTaxYear(search: string): TaxYear | null {
+  const p = new URLSearchParams(search)
+  const year = Number(p.get(YEAR_PARAM))
+  if (p.has(YEAR_PARAM) && isTaxYear(year)) return year
+  const hasInputs = Object.values(SHORT).some((short) => p.has(short))
+  return hasInputs || p.has(YEAR_PARAM) ? DEFAULT_TAX_YEAR : null
+}
+
 /** Build an absolute shareable URL for the given inputs, based on the current page. */
-export function buildShareUrl(inputs: Inputs): string {
+export function buildShareUrl(inputs: Inputs, taxYear: TaxYear = DEFAULT_TAX_YEAR): string {
   const { origin, pathname } = window.location
-  return `${origin}${pathname}?${encodeInputs(inputs)}`
+  return `${origin}${pathname}?${encodeInputs(inputs, taxYear)}`
 }
