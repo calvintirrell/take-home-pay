@@ -75,3 +75,7 @@ yearly budget built around housing: a rent target as a share of take-home, the m
 usual income rule would approve (40× the rent in NYC, 3× monthly elsewhere), your other spending
 and move-in costs, what is left, and how long an emergency fund would take to build. Rules of
 thumb for planning, not advice.
+
+A salary slider at the top tries a raise or a cut without leaving the tab: it moves the gross
+salary up to $20,000 either side of the figure typed on the Calculator tab, in $5,000 steps,
+and the whole budget follows.

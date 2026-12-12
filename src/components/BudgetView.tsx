@@ -8,6 +8,7 @@ import {
   type MoveInCosts,
 } from '../engine/budget'
 import type { MortgageInputs } from '../engine/mortgage'
+import { salaryAtOffset, salaryRange, SALARY_SLIDER_SPAN } from '../engine/salaryRange'
 import type { CalcResults, Inputs } from '../engine/types'
 import type { TaxYear } from '../engine/taxYears'
 import { pct, sanitizeAmount, usd } from '../lib/format'
@@ -15,6 +16,10 @@ import { pct, sanitizeAmount, usd } from '../lib/format'
 interface Props {
   results: CalcResults
   inputs: Inputs
+  /** The salary typed on the Calculator tab; the slider's fixed centre. */
+  salaryAnchor: number
+  /** Move the calculator's gross salary (the slider and its reset button). */
+  onSalaryChange: (grossSalary: number) => void
   taxYear: TaxYear
   budget: BudgetInputs
   onChange: (next: BudgetInputs) => void
@@ -159,6 +164,8 @@ function signed(value: number): string {
 export function BudgetView({
   results,
   inputs,
+  salaryAnchor,
+  onSalaryChange,
   taxYear,
   budget,
   onChange,
@@ -173,6 +180,11 @@ export function BudgetView({
   const setMortgage = (patch: Partial<MortgageInputs>) => set('mortgage', { ...m, ...patch })
   const buying = budget.mode === 'buy'
   const split = monthlySplit(b)
+  const range = salaryRange(salaryAnchor, inputs.grossSalary)
+  const salaryChange =
+    range.offset === 0
+      ? 'as entered'
+      : `${range.offset > 0 ? '+' : '−'}${usd(Math.abs(range.offset))}`
   // The slider and the city cards always show the target share; in buy mode the
   // headline can differ, because it shows what the entered home actually costs.
   const targetPct = Math.min(1, Math.max(0, budget.housingPct))
@@ -202,6 +214,54 @@ export function BudgetView({
         Based on a {usd(inputs.grossSalary)} salary, {inputs.filingStatus}, {taxYear} — change
         these on the Calculator tab.
       </p>
+
+      {/* Salary slider */}
+      <section aria-label="Salary" className={card}>
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+          <h2 className={eyebrow}>Try a different salary</h2>
+          <p className="font-mono text-lg font-semibold tabular-nums text-slate-900">
+            {usd(range.salary)}
+            <span className="ml-2 text-sm font-normal text-slate-500">({salaryChange})</span>
+          </p>
+        </div>
+        <label htmlFor="salarySlider" className="sr-only">
+          Gross salary
+        </label>
+        <input
+          id="salarySlider"
+          type="range"
+          min={range.minOffset}
+          max={range.maxOffset}
+          step={range.step}
+          value={range.offset}
+          aria-valuetext={`${usd(range.salary)} (${salaryChange})`}
+          aria-describedby="salarySlider-hint"
+          onChange={(e) =>
+            onSalaryChange(salaryAtOffset(range.anchor, Number(e.target.value)))
+          }
+          className="mt-4 w-full accent-sky-600"
+        />
+        <div className="mt-1 flex items-center justify-between font-mono text-xs tabular-nums text-slate-500">
+          <span>{usd(range.min)}</span>
+          <span>{usd(range.max)}</span>
+        </div>
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+          <p id="salarySlider-hint" className="max-w-2xl text-xs text-slate-500">
+            Gross salary, in {usd(range.step)} steps up to {usd(SALARY_SLIDER_SPAN)} either
+            side of the {usd(range.anchor)} typed on the Calculator tab. It changes the salary
+            there too. Bonus, RSUs and contributions stay as entered.
+          </p>
+          {range.offset !== 0 && (
+            <button
+              type="button"
+              onClick={() => onSalaryChange(range.anchor)}
+              className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 shadow-sm outline-none hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-sky-300"
+            >
+              Back to {usd(range.anchor)}
+            </button>
+          )}
+        </div>
+      </section>
 
       {/* City picker */}
       <section aria-label="City" className={card}>
@@ -270,7 +330,11 @@ export function BudgetView({
         )}
       </section>
 
-      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
+      {/* items-stretch: the income-check box is as tall as the housing box beside it. */}
+      <div
+        data-testid="housing-row"
+        className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-2"
+      >
         {/* Housing target */}
         <section aria-label="Housing budget" className={card}>
           <div className="flex flex-wrap items-center justify-between gap-3">

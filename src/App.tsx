@@ -48,6 +48,14 @@ function viewFromHash(): View {
 
 export default function App() {
   const [inputs, setInputs] = useState<Inputs>(initialInputs)
+  // The salary typed on the Calculator tab. The Budget tab's slider moves the
+  // salary around this figure without moving the figure itself.
+  const [salaryAnchor, setSalaryAnchor] = useState(() => inputs.grossSalary)
+
+  const setCalculatorInputs = (next: Inputs) => {
+    if (next.grossSalary !== inputs.grossSalary) setSalaryAnchor(next.grossSalary)
+    setInputs(next)
+  }
   const [taxYear, setTaxYear] = useTaxYear()
   const [budget, setBudget] = useBudget()
   const [view, setViewState] = useState<View>(viewFromHash)
@@ -120,6 +128,8 @@ export default function App() {
           <BudgetView
             results={results}
             inputs={inputs}
+            salaryAnchor={salaryAnchor}
+            onSalaryChange={(grossSalary) => setInputs({ ...inputs, grossSalary })}
             taxYear={taxYear}
             budget={budget}
             onChange={setBudget}
@@ -133,7 +143,11 @@ export default function App() {
           <>
             <main className="mt-8 grid grid-cols-1 items-start gap-6 lg:grid-cols-[360px_1fr]">
               <div className="space-y-6 lg:sticky lg:top-6">
-                <InputsPanel inputs={inputs} onChange={setInputs} taxYear={taxYear} />
+                <InputsPanel
+                  inputs={inputs}
+                  onChange={setCalculatorInputs}
+                  taxYear={taxYear}
+                />
                 <PaycheckCard results={results} />
               </div>
               <div className="space-y-6">
