@@ -273,3 +273,39 @@ export function buildBudget(results: CalcResults, inputs: BudgetInputs): BudgetR
     }),
   }
 }
+
+/** One slice of a month's take-home. */
+export interface SplitPart {
+  key: 'housing' | 'spending' | 'savings' | 'leftover'
+  label: string
+  amount: number
+  /** Share of the bar: of take-home, or of total outgoings when those exceed take-home. */
+  share: number
+}
+
+/**
+ * How a month of take-home divides between housing, other spending, savings and
+ * what is left. When the plan spends more than comes in there is no leftover
+ * slice; `overBy` says by how much, and the shares are of the outgoings.
+ */
+export function monthlySplit(b: BudgetResult): { parts: SplitPart[]; overBy: number } {
+  const m = b.periods.monthly
+  const leftover = Math.max(0, m.leftover)
+  const overBy = Math.max(0, -m.leftover)
+  const whole = Math.max(m.income, m.housing + m.spending + m.savings)
+  const part = (key: SplitPart['key'], label: string, amount: number): SplitPart => ({
+    key,
+    label,
+    amount,
+    share: whole === 0 ? 0 : amount / whole,
+  })
+  return {
+    parts: [
+      part('housing', 'Housing', m.housing),
+      part('spending', 'Other spending', m.spending),
+      part('savings', 'Savings & investing', m.savings),
+      part('leftover', 'Left over', leftover),
+    ],
+    overBy,
+  }
+}

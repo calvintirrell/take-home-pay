@@ -266,6 +266,57 @@ describe('Budget tab (via App)', () => {
   })
 })
 
+describe('Budget tab — where a month goes', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    setUrl('')
+  })
+  afterEach(() => setUrl(''))
+
+  const split = () => region('Where a month goes')
+  const amount = (label: string) => within(split()).getByText(label).nextElementSibling
+
+  it('nothing entered: 30% housing and the rest left over', () => {
+    render(<App />)
+    openBudget()
+    expect(within(split()).getByRole('img')).toHaveAccessibleName(
+      'A month of take-home: Housing 30%, Other spending 0%, Savings & investing 0%, Left over 70%',
+    )
+    expect(amount('Housing')).toHaveTextContent('$2,47430%')
+    expect(amount('Left over')).toHaveTextContent('$5,77370%')
+    expect(within(split()).queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('follows what is entered', () => {
+    render(<App />)
+    openBudget()
+    type('Groceries & dining', '2300')
+    type('Savings & investing', '1000')
+    expect(within(split()).getByRole('img')).toHaveAccessibleName(
+      'A month of take-home: Housing 30%, Other spending 28%, Savings & investing 12%, Left over 30%',
+    )
+    expect(amount('Other spending')).toHaveTextContent('$2,30028%')
+    expect(amount('Savings & investing')).toHaveTextContent('$1,00012%')
+  })
+
+  it('warns when the plan spends more than comes in', () => {
+    render(<App />)
+    openBudget()
+    type('Everything else', '7000')
+    expect(within(split()).getByRole('alert')).toHaveTextContent(
+      'This plan spends $1,227 a month more than comes in.',
+    )
+    expect(amount('Left over')).toHaveTextContent('$00%')
+  })
+
+  it('follows the city', () => {
+    render(<App />)
+    openBudget()
+    fireEvent.click(city(/Seattle/))
+    expect(amount('Housing')).toHaveTextContent('$2,75430%')
+  })
+})
+
 describe('useBudget', () => {
   beforeEach(() => localStorage.clear())
 

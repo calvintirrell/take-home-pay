@@ -6,6 +6,7 @@ import {
   INCOME_RULES,
   LOCATION_KEYS,
 } from './budget'
+import { monthlySplit } from './budget'
 import type { BudgetInputs } from './budget'
 import { calculate } from './calc'
 import { DEFAULT_INPUTS, DEFAULT_RATES_2026, DEFAULT_RATES_2027 } from './defaultRates'
@@ -315,5 +316,86 @@ describe('follows the calculator', () => {
     expect(b.savingsRate).toBe(0)
     expect(b.approval.maxRent).toBe(0)
     expect(b.periods.monthly.leftover).toBe(-3300)
+  })
+})
+
+describe('monthlySplit — where a month goes', () => {
+  const shares = (b: ReturnType<typeof buildBudget>) =>
+    Object.fromEntries(monthlySplit(b).parts.map((p) => [p.key, p.share]))
+
+  it('lists housing, spending, savings and leftover in that order', () => {
+    const { parts } = monthlySplit(buildBudget(results, budget()))
+    expect(parts.map((p) => p.key)).toEqual(['housing', 'spending', 'savings', 'leftover'])
+    expect(parts.map((p) => p.label)).toEqual([
+      'Housing',
+      'Other spending',
+      'Savings & investing',
+      'Left over',
+    ])
+  })
+
+  it('nothing entered: 30% housing, 70% left', () => {
+    const b = buildBudget(results, budget())
+    const s = shares(b)
+    expect(s.housing).toBeCloseTo(0.3, 9)
+    expect(s.spending).toBe(0)
+    expect(s.savings).toBe(0)
+    expect(s.leftover).toBeCloseTo(0.7, 9)
+    expect(monthlySplit(b).overBy).toBe(0)
+  })
+
+  it('filled in: the slices are each line over take-home and add up to the whole', () => {
+    const b = buildBudget(results, FILLED)
+    const { parts, overBy } = monthlySplit(b)
+    const s = shares(b)
+    expect(s.housing).toBeCloseTo(0.3, 9)
+    expect(s.spending).toBeCloseTo(2300 / 8247.685, 5)
+    expect(s.savings).toBeCloseTo(1000 / 8247.685, 5)
+    expect(s.leftover).toBeCloseTo(2473.38 / 8247.685, 5)
+    expect(parts.reduce((sum, p) => sum + p.share, 0)).toBeCloseTo(1, 9)
+    expect(parts.reduce((sum, p) => sum + p.amount, 0)).toBeCloseTo(b.income.monthly, 6)
+    expect(overBy).toBe(0)
+  })
+
+  it('overspending: no leftover slice, the shortfall is reported, shares are of the outgoings', () => {
+    const b = buildBudget(results, {
+      ...budget(),
+      expenses: { ...DEFAULT_BUDGET.expenses, other: 7000 },
+    })
+    const { parts, overBy } = monthlySplit(b)
+    const s = shares(b)
+    // 2,474.31 + 7,000 against 8,247.69 of take-home
+    expect(overBy).toBeCloseTo(1226.62, 1)
+    expect(s.leftover).toBe(0)
+    expect(s.housing).toBeCloseTo(2474.31 / 9474.31, 4)
+    expect(s.spending).toBeCloseTo(7000 / 9474.31, 4)
+    expect(parts.reduce((sum, p) => sum + p.share, 0)).toBeCloseTo(1, 9)
+  })
+
+  it('in buy mode the housing slice is the home’s cost', () => {
+    const b = buildBudget(results, {
+      ...budget(),
+      mode: 'buy',
+      mortgage: {
+        homePrice: 600000,
+        downPaymentPct: 0.2,
+        ratePct: 6.5,
+        termYears: 30,
+        propertyTaxRatePct: 1.2,
+        insuranceAnnual: 1800,
+        hoaMonthly: 300,
+        pmiRatePct: 0,
+      },
+    })
+    expect(monthlySplit(b).parts[0].amount).toBeCloseTo(4083.93, 2)
+  })
+
+  it('zero income gives zero shares, not NaN', () => {
+    const zero = calculate(
+      { ...DEFAULT_INPUTS, grossSalary: 0, contrib401k: 0, hsa: 0 },
+      DEFAULT_RATES_2026,
+    )
+    const { parts } = monthlySplit(buildBudget(zero, budget()))
+    for (const p of parts) expect(p.share).toBe(0)
   })
 })
