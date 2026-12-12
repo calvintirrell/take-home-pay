@@ -103,7 +103,7 @@ export function InputsPanel({ inputs, onChange, taxYear }: Props) {
         <CurrencyField
           id="grossSalary"
           label="Annual gross salary"
-          hint="Your total W-2 wages"
+          hint="Base pay, before any bonus or stock"
           value={inputs.grossSalary}
           onChange={(n) => set('grossSalary', n)}
         />
@@ -122,6 +122,28 @@ export function InputsPanel({ inputs, onChange, taxYear }: Props) {
             <option value="Married Filing Jointly">Married Filing Jointly</option>
           </select>
           <p className="mt-1 text-xs text-slate-500">Single or Married Filing Jointly</p>
+        </div>
+
+        <div className="border-t border-slate-100 pt-4">
+          <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+            Bonus &amp; stock
+          </h3>
+          <div className="mt-4 space-y-5">
+            <CurrencyField
+              id="bonus"
+              label="Annual cash bonus"
+              hint="Paid on top of salary; taxed as ordinary wages"
+              value={inputs.bonus}
+              onChange={(n) => set('bonus', n)}
+            />
+            <CurrencyField
+              id="rsuVest"
+              label="RSUs vesting this year"
+              hint="Value of the shares on the day they vest"
+              value={inputs.rsuVest}
+              onChange={(n) => set('rsuVest', n)}
+            />
+          </div>
         </div>
 
         <div className="border-t border-slate-100 pt-4">

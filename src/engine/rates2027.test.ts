@@ -202,6 +202,8 @@ const mk = (
   [k, hsa, hfsa, dc, ira, other]: number[],
 ): Inputs => ({
   grossSalary: gross,
+  bonus: 0,
+  rsuVest: 0,
   filingStatus: mfj ? MFJ : SINGLE,
   contrib401k: k,
   hsa,

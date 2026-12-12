@@ -34,6 +34,8 @@ const mk = (
   other: number,
 ): Scenario['input'] => ({
   grossSalary: gross,
+  bonus: 0,
+  rsuVest: 0,
   mfj,
   contrib401k: k,
   hsa,

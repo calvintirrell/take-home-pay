@@ -9,6 +9,8 @@ import { DEFAULT_TAX_YEAR, isTaxYear, type TaxYear } from '../engine/taxYears'
 
 const SHORT = {
   grossSalary: 'g',
+  bonus: 'b',
+  rsuVest: 'rsu',
   filingStatus: 'fs',
   contrib401k: 'k',
   hsa: 'hsa',
@@ -23,6 +25,8 @@ const YEAR_PARAM = 'y'
 
 const NUMERIC_KEYS: (keyof typeof SHORT)[] = [
   'grossSalary',
+  'bonus',
+  'rsuVest',
   'contrib401k',
   'hsa',
   'healthFsa',
@@ -61,6 +65,8 @@ export function decodeInputs(search: string): Inputs | null {
 
   return {
     grossSalary: num('grossSalary', DEFAULT_INPUTS.grossSalary),
+    bonus: num('bonus', DEFAULT_INPUTS.bonus),
+    rsuVest: num('rsuVest', DEFAULT_INPUTS.rsuVest),
     filingStatus: p.get(SHORT.filingStatus) === 'm' ? 'Married Filing Jointly' : 'Single',
     contrib401k: num('contrib401k', DEFAULT_INPUTS.contrib401k),
     hsa: num('hsa', DEFAULT_INPUTS.hsa),

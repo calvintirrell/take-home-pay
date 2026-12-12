@@ -93,6 +93,8 @@ describe('engine — Married Filing Jointly regression', () => {
   // family HSA $8,750, Dependent-Care FSA $5,000.
   const mfj: Inputs = {
     grossSalary: 260000,
+    bonus: 0,
+    rsuVest: 0,
     filingStatus: 'Married Filing Jointly',
     contrib401k: 24500,
     hsa: 8750,

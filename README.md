@@ -50,3 +50,11 @@ are editable in the UI and persisted locally, separately for each tax year.
   tested against the cumulative amounts printed in those documents.
 
 The year travels in share links as `y=`; links made before the switch existed open on 2026.
+
+### Bonus and RSUs
+
+A cash bonus and vesting RSUs are added to salary and taxed as the ordinary wages they are. The
+results show what that pay adds in tax (it sits on top of the salary, in its highest brackets),
+what is kept, and how the real tax compares with the flat rates employers usually withhold
+(federal 22%, NY 11.70% + NYC 4.25%, California 10.23%) — the difference is what gets settled
+at filing. Per-paycheck figures stay on salary alone.

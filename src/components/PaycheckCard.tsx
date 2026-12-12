@@ -46,7 +46,7 @@ export function PaycheckCard({ results }: Props) {
           <div key={c.key} className="flex items-baseline justify-between">
             <dt className="text-sm text-slate-600">{c.label}</dt>
             <dd className="font-mono text-sm font-semibold tabular-nums text-slate-900">
-              {usd(c.cashTakeHome / periods)}
+              {usd(c.regularCashTakeHome / periods)}
             </dd>
           </div>
         ))}
@@ -55,6 +55,11 @@ export function PaycheckCard({ results }: Props) {
         Cash take-home ÷ pay periods. A rough per-check estimate — real checks vary with
         withholding elections.
       </p>
+      {results.nyc.income.supplemental > 0 && (
+        <p className="mt-2 text-xs text-slate-500">
+          Salary only — your bonus and RSUs arrive separately and are left out of these checks.
+        </p>
+      )}
     </section>
   )
 }

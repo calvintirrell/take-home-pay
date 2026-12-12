@@ -12,6 +12,8 @@ describe('shareUrl encode/decode', () => {
   it('round-trips a custom MFJ scenario', () => {
     const inputs: Inputs = {
       grossSalary: 260000,
+      bonus: 0,
+      rsuVest: 0,
       filingStatus: 'Married Filing Jointly',
       contrib401k: 24500,
       hsa: 8750,
@@ -86,5 +88,49 @@ describe('tax year in share links', () => {
     expect(url.pathname).toBe(window.location.pathname)
     expect(url.searchParams.get('y')).toBe('2027')
     expect(url.searchParams.get('g')).toBe('180000')
+  })
+})
+
+describe('bonus and RSUs in share links', () => {
+  it('encodes them as b and rsu', () => {
+    const p = new URLSearchParams(
+      encodeInputs({ ...DEFAULT_INPUTS, bonus: 20000, rsuVest: 60000 }),
+    )
+    expect(p.get('b')).toBe('20000')
+    expect(p.get('rsu')).toBe('60000')
+  })
+
+  it('round-trips them with everything else', () => {
+    const inputs: Inputs = {
+      grossSalary: 250000,
+      bonus: 50000,
+      rsuVest: 150000,
+      filingStatus: 'Married Filing Jointly',
+      contrib401k: 25500,
+      hsa: 9000,
+      healthFsa: 3500,
+      dependentCareFsa: 7500,
+      traditionalIra: 0,
+      otherPreTax: 350,
+    }
+    expect(decodeInputs('?' + encodeInputs(inputs, 2027))).toEqual(inputs)
+  })
+
+  it('defaults both to 0 for links that do not carry them', () => {
+    const decoded = decodeInputs('?g=200000&fs=s&k=1000')
+    expect(decoded!.bonus).toBe(0)
+    expect(decoded!.rsuVest).toBe(0)
+  })
+
+  it('a link with only a bonus is still recognised as ours', () => {
+    const decoded = decodeInputs('?b=12000')
+    expect(decoded).toEqual({ ...DEFAULT_INPUTS, bonus: 12000 })
+    expect(decodeTaxYear('?rsu=5000')).toBe(2026)
+  })
+
+  it.each(['abc', '-5', 'NaN', 'Infinity'])('ignores an invalid amount %j', (bad) => {
+    const decoded = decodeInputs(`?g=100000&b=${bad}&rsu=${bad}`)
+    expect(decoded!.bonus).toBe(0)
+    expect(decoded!.rsuVest).toBe(0)
   })
 })

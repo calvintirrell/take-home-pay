@@ -5,6 +5,11 @@ import type { RateTables } from './types'
 // & Finance (2026 budget rate cuts); NYC Dept. of Finance; California FTB & EDD
 // (2026 SDI 1.3%); WA ESD (2026 PFML 1.13% / WA Cares 0.58%). Compiled June 2026.
 //
+// The supplemental-pay withholding rates at the foot of `params` are not from the
+// workbook: federal 22% (37% above $1M) per IRS Pub. 15; NY State 11.70% and NYC
+// 4.25% per the NY withholding tables; California 10.23% on bonuses and stock
+// compensation per the EDD.
+//
 // These are the *defaults*. The UI lets the user override any value (persisted
 // locally); see Phase 3. Treat this object as the single source of truth for the
 // "factory reset" state.
@@ -71,6 +76,12 @@ export const DEFAULT_RATES_2026: RateTables = {
     waPfmlWageCap: 184500,
     nyPflRate: 0.00388,
     nyPflAnnualCap: 400,
+    fedSupplementalRate: 0.22,
+    fedSupplementalHighRate: 0.37,
+    fedSupplementalHighThreshold: 1000000,
+    nySupplementalRate: 0.117,
+    nycSupplementalRate: 0.0425,
+    caSupplementalRate: 0.1023,
   },
 }
 
@@ -151,12 +162,20 @@ export const DEFAULT_RATES_2027: RateTables = {
     waPfmlWageCap: 192300,
     nyPflRate: 0.00452,
     nyPflAnnualCap: 451.81,
+    fedSupplementalRate: 0.22,
+    fedSupplementalHighRate: 0.37,
+    fedSupplementalHighThreshold: 1000000,
+    nySupplementalRate: 0.117,
+    nycSupplementalRate: 0.0425,
+    caSupplementalRate: 0.1023,
   },
 }
 
 /** Default inputs mirroring the source workbook's sample (Single, $180k). */
 export const DEFAULT_INPUTS = {
   grossSalary: 180000,
+  bonus: 0,
+  rsuVest: 0,
   filingStatus: 'Single' as const,
   contrib401k: 24500,
   hsa: 4400,

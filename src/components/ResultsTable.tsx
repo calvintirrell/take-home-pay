@@ -6,7 +6,7 @@ interface Props {
 }
 
 type Accessor = (r: LocationResult) => number
-type Variant = 'money' | 'moneyDash' | 'pct'
+type Variant = 'money' | 'moneyDash' | 'moneySigned' | 'pct'
 
 interface RowSpec {
   label: string
@@ -15,44 +15,142 @@ interface RowSpec {
   indent?: boolean
   emphasis?: boolean
   muted?: boolean
+  /** Shown only when this returns true (default: always shown). */
+  visible?: (r: LocationResult) => boolean
 }
 
 interface SectionSpec {
   heading: string
   subhead?: string
   rows: RowSpec[]
+  /** Shown only when this returns true (default: always shown). */
+  visible?: (r: LocationResult) => boolean
 }
+
+/** Bonus/RSU rows only appear once the user enters some. */
+const hasSupplemental = (r: LocationResult) => r.income.supplemental > 0
 
 const SECTIONS: SectionSpec[] = [
   {
     heading: 'Gross',
-    rows: [{ label: 'Gross salary (pre-tax)', get: (r) => r.gross, emphasis: true }],
+    rows: [
+      { label: 'Gross salary (pre-tax)', get: (r) => r.income.salary, emphasis: true },
+      {
+        label: 'Cash bonus',
+        get: (r) => r.income.bonus,
+        variant: 'moneyDash',
+        indent: true,
+        visible: hasSupplemental,
+      },
+      {
+        label: 'RSUs vesting (value at vest)',
+        get: (r) => r.income.rsuVest,
+        variant: 'moneyDash',
+        indent: true,
+        visible: hasSupplemental,
+      },
+      {
+        label: 'Total gross pay (pre-tax)',
+        get: (r) => r.gross,
+        emphasis: true,
+        visible: hasSupplemental,
+      },
+    ],
   },
   {
     heading: 'Pre-tax contributions',
     subhead: 'money you keep — moves into your own accounts',
     rows: [
-      { label: '401(k) / 403(b)', get: (r) => r.contributions.contrib401k, variant: 'moneyDash', indent: true },
+      {
+        label: '401(k) / 403(b)',
+        get: (r) => r.contributions.contrib401k,
+        variant: 'moneyDash',
+        indent: true,
+      },
       { label: 'HSA', get: (r) => r.contributions.hsa, variant: 'moneyDash', indent: true },
-      { label: 'Health FSA', get: (r) => r.contributions.healthFsa, variant: 'moneyDash', indent: true },
-      { label: 'Dependent Care FSA', get: (r) => r.contributions.dependentCareFsa, variant: 'moneyDash', indent: true },
-      { label: 'Traditional IRA', get: (r) => r.contributions.traditionalIra, variant: 'moneyDash', indent: true },
-      { label: 'Other pre-tax', get: (r) => r.contributions.otherPreTax, variant: 'moneyDash', indent: true },
-      { label: 'Subtotal → into your accounts', get: (r) => r.contributions.subtotal, emphasis: true },
+      {
+        label: 'Health FSA',
+        get: (r) => r.contributions.healthFsa,
+        variant: 'moneyDash',
+        indent: true,
+      },
+      {
+        label: 'Dependent Care FSA',
+        get: (r) => r.contributions.dependentCareFsa,
+        variant: 'moneyDash',
+        indent: true,
+      },
+      {
+        label: 'Traditional IRA',
+        get: (r) => r.contributions.traditionalIra,
+        variant: 'moneyDash',
+        indent: true,
+      },
+      {
+        label: 'Other pre-tax',
+        get: (r) => r.contributions.otherPreTax,
+        variant: 'moneyDash',
+        indent: true,
+      },
+      {
+        label: 'Subtotal → into your accounts',
+        get: (r) => r.contributions.subtotal,
+        emphasis: true,
+      },
     ],
   },
   {
     heading: 'Taxes',
     subhead: 'money gone',
     rows: [
-      { label: 'Federal income tax', get: (r) => r.taxes.federalIncome, variant: 'moneyDash', indent: true },
-      { label: 'FICA (Soc. Sec. + Medicare)', get: (r) => r.taxes.fica, variant: 'moneyDash', indent: true },
-      { label: 'State income tax', get: (r) => r.taxes.stateIncome, variant: 'moneyDash', indent: true },
-      { label: 'City / local income tax', get: (r) => r.taxes.cityLocal, variant: 'moneyDash', indent: true },
-      { label: 'State disability (CA SDI)', get: (r) => r.taxes.caSdi, variant: 'moneyDash', indent: true },
-      { label: 'WA Cares (long-term care)', get: (r) => r.taxes.waCares, variant: 'moneyDash', indent: true },
-      { label: 'WA Paid Family & Medical Leave', get: (r) => r.taxes.waPfml, variant: 'moneyDash', indent: true },
-      { label: 'NY Paid Family Leave', get: (r) => r.taxes.nyPfl, variant: 'moneyDash', indent: true },
+      {
+        label: 'Federal income tax',
+        get: (r) => r.taxes.federalIncome,
+        variant: 'moneyDash',
+        indent: true,
+      },
+      {
+        label: 'FICA (Soc. Sec. + Medicare)',
+        get: (r) => r.taxes.fica,
+        variant: 'moneyDash',
+        indent: true,
+      },
+      {
+        label: 'State income tax',
+        get: (r) => r.taxes.stateIncome,
+        variant: 'moneyDash',
+        indent: true,
+      },
+      {
+        label: 'City / local income tax',
+        get: (r) => r.taxes.cityLocal,
+        variant: 'moneyDash',
+        indent: true,
+      },
+      {
+        label: 'State disability (CA SDI)',
+        get: (r) => r.taxes.caSdi,
+        variant: 'moneyDash',
+        indent: true,
+      },
+      {
+        label: 'WA Cares (long-term care)',
+        get: (r) => r.taxes.waCares,
+        variant: 'moneyDash',
+        indent: true,
+      },
+      {
+        label: 'WA Paid Family & Medical Leave',
+        get: (r) => r.taxes.waPfml,
+        variant: 'moneyDash',
+        indent: true,
+      },
+      {
+        label: 'NY Paid Family Leave',
+        get: (r) => r.taxes.nyPfl,
+        variant: 'moneyDash',
+        indent: true,
+      },
       { label: 'Subtotal taxes', get: (r) => r.taxes.subtotal, emphasis: true },
     ],
   },
@@ -60,16 +158,68 @@ const SECTIONS: SectionSpec[] = [
     heading: 'Bottom line',
     rows: [
       { label: 'Cash take-home (spendable now)', get: (r) => r.cashTakeHome, emphasis: true },
+      {
+        label: 'From regular paychecks',
+        get: (r) => r.regularCashTakeHome,
+        indent: true,
+        visible: hasSupplemental,
+      },
+      {
+        label: 'From bonus & RSUs (after tax)',
+        get: (r) => r.supplemental.net,
+        indent: true,
+        visible: hasSupplemental,
+      },
       { label: 'Total value retained (cash + accounts)', get: (r) => r.totalValueRetained },
-      { label: 'Effective tax rate (taxes ÷ gross)', get: (r) => r.effectiveTaxRate, variant: 'pct' },
+      {
+        label: 'Effective tax rate (taxes ÷ gross)',
+        get: (r) => r.effectiveTaxRate,
+        variant: 'pct',
+      },
       { label: 'Take-home rate (cash ÷ gross)', get: (r) => r.takeHomeRate, variant: 'pct' },
+    ],
+  },
+  {
+    heading: 'Bonus & RSUs',
+    subhead: 'taxed on top of your salary, at your highest rates',
+    visible: hasSupplemental,
+    rows: [
+      { label: 'Bonus + RSUs before tax', get: (r) => r.supplemental.gross },
+      { label: 'Tax they add', get: (r) => r.supplemental.tax, indent: true },
+      { label: 'Kept after tax', get: (r) => r.supplemental.net, emphasis: true },
+      {
+        label: 'Tax rate on this pay',
+        get: (r) => r.supplemental.effectiveRate,
+        variant: 'pct',
+      },
+      {
+        label: 'Typical withholding (flat rates)',
+        get: (r) => r.supplemental.withheld,
+        muted: true,
+      },
+      {
+        label: 'Owed at filing (− means refund)',
+        get: (r) => r.supplemental.withholdingGap,
+        variant: 'moneySigned',
+        muted: true,
+      },
     ],
   },
   {
     heading: 'Memo',
     rows: [
-      { label: 'Taxes if $0 contributions', get: (r) => r.taxesIfZeroContrib, variant: 'money', muted: true },
-      { label: 'Tax saved by your contributions', get: (r) => r.taxSavedByContrib, variant: 'money', muted: true },
+      {
+        label: 'Taxes if $0 contributions',
+        get: (r) => r.taxesIfZeroContrib,
+        variant: 'money',
+        muted: true,
+      },
+      {
+        label: 'Tax saved by your contributions',
+        get: (r) => r.taxSavedByContrib,
+        variant: 'money',
+        muted: true,
+      },
     ],
   },
 ]
@@ -80,13 +230,26 @@ function fmt(value: number, variant: Variant | undefined): string {
       return pct(value)
     case 'moneyDash':
       return usdOrDash(value)
+    case 'moneySigned':
+      // Amounts under 50¢ either way read as zero, never "-$0".
+      if (Math.abs(value) < 0.5) return usd(0)
+      return value < 0 ? `−${usd(-value)}` : usd(value)
     default:
       return usd(value)
   }
 }
 
+/** The sections and rows that apply to these results (inputs are shared by all locations). */
+function visibleSections(r: LocationResult): SectionSpec[] {
+  return SECTIONS.filter((s) => !s.visible || s.visible(r)).map((s) => ({
+    ...s,
+    rows: s.rows.filter((row) => !row.visible || row.visible(r)),
+  }))
+}
+
 export function ResultsTable({ results }: Props) {
   const cols: LocationResult[] = [results.nyc, results.seattle, results.sfBay]
+  const sections = visibleSections(results.nyc)
 
   return (
     <section
@@ -105,14 +268,18 @@ export function ResultsTable({ results }: Props) {
                 Results by location
               </th>
               {cols.map((c) => (
-                <th key={c.key} scope="col" className="px-4 py-3 text-right font-semibold text-slate-900">
+                <th
+                  key={c.key}
+                  scope="col"
+                  className="px-4 py-3 text-right font-semibold text-slate-900"
+                >
                   {c.label}
                 </th>
               ))}
             </tr>
           </thead>
           <tbody>
-            {SECTIONS.map((section) => (
+            {sections.map((section) => (
               <SectionRows key={section.heading} section={section} cols={cols} />
             ))}
           </tbody>
@@ -122,7 +289,7 @@ export function ResultsTable({ results }: Props) {
       {/* Mobile: one stacked card per location */}
       <div className="divide-y divide-slate-200 md:hidden">
         {cols.map((c) => (
-          <LocationCard key={c.key} location={c} />
+          <LocationCard key={c.key} location={c} sections={sections} />
         ))}
       </div>
     </section>
@@ -175,24 +342,34 @@ function SectionRows({ section, cols }: { section: SectionSpec; cols: LocationRe
   )
 }
 
-function LocationCard({ location }: { location: LocationResult }) {
+function LocationCard({
+  location,
+  sections,
+}: {
+  location: LocationResult
+  sections: SectionSpec[]
+}) {
   return (
     <div className="p-4">
       <div className="flex items-baseline justify-between">
         <h3 className="text-base font-semibold text-slate-900">{location.label}</h3>
         <span className="font-mono text-sm font-semibold tabular-nums text-sky-700">
-          {usd(location.cashTakeHome)} <span className="text-xs font-normal text-slate-500">take-home</span>
+          {usd(location.cashTakeHome)}{' '}
+          <span className="text-xs font-normal text-slate-500">take-home</span>
         </span>
       </div>
       <dl className="mt-3 space-y-3">
-        {SECTIONS.map((section) => (
+        {sections.map((section) => (
           <div key={section.heading}>
             <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
               {section.heading}
             </p>
             <div className="mt-1 divide-y divide-slate-50">
               {section.rows.map((row) => (
-                <div key={row.label} className="flex items-baseline justify-between gap-4 py-1">
+                <div
+                  key={row.label}
+                  className="flex items-baseline justify-between gap-4 py-1"
+                >
                   <dt
                     className={[
                       'text-sm text-slate-700',

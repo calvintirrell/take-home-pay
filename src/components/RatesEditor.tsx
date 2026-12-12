@@ -33,6 +33,12 @@ type ScalarParamKey =
   | 'waPfmlWageCap'
   | 'nyPflRate'
   | 'nyPflAnnualCap'
+  | 'fedSupplementalRate'
+  | 'fedSupplementalHighRate'
+  | 'fedSupplementalHighThreshold'
+  | 'nySupplementalRate'
+  | 'nycSupplementalRate'
+  | 'caSupplementalRate'
 type PairParamKey =
   | 'fedStdDeduction'
   | 'nyStdDeduction'
@@ -59,6 +65,20 @@ const SCALAR_PARAMS: { key: ScalarParamKey; label: string; kind: ParamKind }[] =
   { key: 'waPfmlWageCap', label: 'WA PFML wage cap', kind: 'money' },
   { key: 'nyPflRate', label: 'NY Paid Family Leave rate', kind: 'percent' },
   { key: 'nyPflAnnualCap', label: 'NY Paid Family Leave annual cap', kind: 'money' },
+  { key: 'fedSupplementalRate', label: 'Federal bonus/RSU withholding rate', kind: 'percent' },
+  {
+    key: 'fedSupplementalHighRate',
+    label: 'Federal bonus/RSU rate above threshold',
+    kind: 'percent',
+  },
+  {
+    key: 'fedSupplementalHighThreshold',
+    label: 'Federal bonus/RSU high-rate threshold',
+    kind: 'money',
+  },
+  { key: 'nySupplementalRate', label: 'NY State bonus/RSU withholding rate', kind: 'percent' },
+  { key: 'nycSupplementalRate', label: 'NYC bonus/RSU withholding rate', kind: 'percent' },
+  { key: 'caSupplementalRate', label: 'CA bonus/RSU withholding rate', kind: 'percent' },
 ]
 
 /** Parse a percentage typed as "6.2" into the stored fraction 0.062. */
@@ -218,7 +238,9 @@ export function RatesEditor({ taxYear, rates, onChange, onReset, isModified }: P
                             ariaLabel={`${title} bracket ${i + 1} rate`}
                             suffix="%"
                             value={showPercent(b.rate)}
-                            onCommit={(raw) => updateBracket(key, i, 'rate', parsePercent(raw))}
+                            onCommit={(raw) =>
+                              updateBracket(key, i, 'rate', parsePercent(raw))
+                            }
                           />
                         </td>
                       </tr>
