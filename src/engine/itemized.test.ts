@@ -6,6 +6,7 @@ import {
   DEFAULT_RATES_2027,
   NO_MATCH,
   NO_PREMIUMS,
+  NO_RSU_SCHEDULE,
 } from './defaultRates'
 import {
   caItemizedDeduction,
@@ -40,6 +41,7 @@ const mk = (
 ): Inputs => ({
   ...NO_MATCH,
   ...NO_PREMIUMS,
+  ...NO_RSU_SCHEDULE,
   grossSalary: salary,
   bonus,
   rsuVest,

@@ -7,6 +7,7 @@ import {
   NO_ITEMIZED,
   NO_MATCH,
   NO_PREMIUMS,
+  NO_RSU_SCHEDULE,
 } from './defaultRates'
 import {
   DEFAULT_PAY_PERIODS,
@@ -34,6 +35,7 @@ const plain = (grossSalary: number, more: Partial<Inputs> = {}): Inputs => ({
   ...NO_ITEMIZED,
   ...NO_MATCH,
   ...NO_PREMIUMS,
+  ...NO_RSU_SCHEDULE,
   grossSalary,
   bonus: 0,
   rsuVest: 0,

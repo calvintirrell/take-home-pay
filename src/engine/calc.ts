@@ -16,6 +16,7 @@ import type {
   RateTables,
   SupplementalResult,
 } from './types'
+import { rsuVestForYear } from './rsuSchedule'
 import {
   caItemizedDeduction,
   federalDeduction,
@@ -327,12 +328,14 @@ export function calculate(inputs: Inputs, rates: RateTables): CalcResults {
   const { contrib401k, hsa, healthFsa, dependentCareFsa, traditionalIra, otherPreTax } = inputs
 
   const salary = inputs.grossSalary
-  const supplementalPay = inputs.bonus + inputs.rsuVest
+  // Typed directly, or worked out from the grant's vesting schedule.
+  const rsuVest = rsuVestForYear(inputs)
+  const supplementalPay = inputs.bonus + rsuVest
   const gross = salary + supplementalPay
   const income: IncomeBreakdown = {
     salary,
     bonus: inputs.bonus,
-    rsuVest: inputs.rsuVest,
+    rsuVest,
     supplemental: supplementalPay,
     total: gross,
   }

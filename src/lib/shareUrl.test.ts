@@ -1,6 +1,12 @@
 import { describe, it, expect } from 'vitest'
 import { encodeInputs, decodeInputs, decodeTaxYear, buildShareUrl } from './shareUrl'
-import { DEFAULT_INPUTS, NO_ITEMIZED, NO_MATCH, NO_PREMIUMS } from '../engine/defaultRates'
+import {
+  DEFAULT_INPUTS,
+  NO_ITEMIZED,
+  NO_MATCH,
+  NO_PREMIUMS,
+  NO_RSU_SCHEDULE,
+} from '../engine/defaultRates'
 import type { Inputs } from '../engine/types'
 
 describe('shareUrl encode/decode', () => {
@@ -17,6 +23,7 @@ describe('shareUrl encode/decode', () => {
       ...NO_ITEMIZED,
       ...NO_MATCH,
       ...NO_PREMIUMS,
+      ...NO_RSU_SCHEDULE,
       filingStatus: 'Married Filing Jointly',
       contrib401k: 24500,
       hsa: 8750,
@@ -111,6 +118,7 @@ describe('bonus and RSUs in share links', () => {
       ...NO_ITEMIZED,
       ...NO_MATCH,
       ...NO_PREMIUMS,
+      ...NO_RSU_SCHEDULE,
       filingStatus: 'Married Filing Jointly',
       contrib401k: 25500,
       hsa: 9000,
@@ -196,7 +204,7 @@ describe('itemized deductions in share links', () => {
   it('the short keys are all distinct', () => {
     const keys = [...new URLSearchParams(encodeInputs(homeowner, 2027)).keys()]
     expect(new Set(keys).size).toBe(keys.length)
-    expect(keys).toHaveLength(22) // y, fs, it, pp, 13 amounts, 2 match percentages, 3 premiums
+    expect(keys).toHaveLength(28) // + the 6 RSU schedule keys
   })
 })
 
@@ -280,5 +288,102 @@ describe('premiums and pay schedule in share links', () => {
 
   it('ignores invalid premiums', () => {
     expect(decodeInputs('?g=100000&med=abc&den=-4&vis=Infinity')).toMatchObject(NO_PREMIUMS)
+  })
+})
+
+describe('RSU vesting schedule in share links', () => {
+  const scheduled: Inputs = {
+    ...DEFAULT_INPUTS,
+    rsuUseSchedule: true,
+    rsuGrant: 60000,
+    rsuVestYears: 3,
+    rsuPattern: 'front',
+    rsuYear: 2,
+  }
+  const custom: Inputs = {
+    ...scheduled,
+    rsuVestYears: 4,
+    rsuPattern: 'custom',
+    rsuCustomPcts: [50, 30, 8.75, 11.25, 0],
+    rsuYear: 4,
+  }
+
+  it('encodes the switch, grant, years, pattern, percentages and year', () => {
+    const p = new URLSearchParams(encodeInputs(custom))
+    expect(p.get('rsm')).toBe('1')
+    expect(p.get('rsg')).toBe('60000')
+    expect(p.get('rsn')).toBe('4')
+    expect(p.get('rst')).toBe('c')
+    expect(p.get('rsc')).toBe('50-30-8.75-11.25-0')
+    expect(p.get('rsy')).toBe('4')
+    const off = new URLSearchParams(encodeInputs(DEFAULT_INPUTS))
+    expect(off.get('rsm')).toBe('0')
+    expect(off.get('rst')).toBe('e')
+  })
+
+  it.each([
+    ['equal', 'e'],
+    ['front', 'f'],
+    ['back', 'b'],
+    ['custom', 'c'],
+  ] as const)('pattern %s travels as %s and back', (rsuPattern, code) => {
+    const inputs = { ...scheduled, rsuPattern }
+    expect(new URLSearchParams(encodeInputs(inputs)).get('rst')).toBe(code)
+    expect(decodeInputs('?' + encodeInputs(inputs))).toEqual(inputs)
+  })
+
+  it('round-trips a custom split', () => {
+    expect(decodeInputs('?' + encodeInputs(custom, 2027))).toEqual(custom)
+  })
+
+  it('links without it open with the schedule off', () => {
+    expect(decodeInputs('?g=200000&fs=s&rsu=40000')).toMatchObject({
+      ...NO_RSU_SCHEDULE,
+      rsuVest: 40000,
+    })
+  })
+
+  it.each(['0', 'true', 'yes', '', '2'])('only rsm=1 turns it on (rsm=%j stays off)', (v) => {
+    expect(decodeInputs(`?g=100000&rsm=${v}`)!.rsuUseSchedule).toBe(false)
+  })
+
+  it.each(['0', '6', '2.5', 'abc', '-3'])(
+    'an impossible period (rsn=%j) means 4 years',
+    (v) => {
+      expect(decodeInputs(`?rsm=1&rsn=${v}`)!.rsuVestYears).toBe(4)
+    },
+  )
+
+  it.each(['0', '4', '1.5', 'abc'])(
+    'a year outside a 3-year schedule (rsy=%j) means year 1',
+    (v) => {
+      expect(decodeInputs(`?rsm=1&rsn=3&rsy=${v}`)!.rsuYear).toBe(1)
+    },
+  )
+
+  it('an unknown pattern means equal', () => {
+    expect(decodeInputs('?rsm=1&rst=z')!.rsuPattern).toBe('equal')
+  })
+
+  it('unreadable percentages count as 0, and the list is always five long', () => {
+    expect(decodeInputs('?rsm=1&rsc=45-abc-20')!.rsuCustomPcts).toEqual([45, 0, 20, 0, 0])
+    expect(decodeInputs('?rsm=1&rsc=150-50')!.rsuCustomPcts).toEqual([100, 50, 0, 0, 0])
+    expect(decodeInputs('?rsm=1&rsc=')!.rsuCustomPcts).toEqual([0, 0, 0, 0, 0])
+    expect(decodeInputs('?rsm=1&rsc=10-10-10-10-10-10-10')!.rsuCustomPcts).toHaveLength(5)
+  })
+
+  it('does not hand out the shared default list', () => {
+    const decoded = decodeInputs('?g=100000')!
+    expect(decoded.rsuCustomPcts).toEqual(DEFAULT_INPUTS.rsuCustomPcts)
+    expect(decoded.rsuCustomPcts).not.toBe(DEFAULT_INPUTS.rsuCustomPcts)
+  })
+
+  it('a link with only schedule params is still recognised as ours', () => {
+    expect(decodeInputs('?rsm=1&rsg=60000')).toEqual({
+      ...DEFAULT_INPUTS,
+      rsuUseSchedule: true,
+      rsuGrant: 60000,
+    })
+    expect(decodeTaxYear('?rsm=1')).toBe(2026)
   })
 })

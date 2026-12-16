@@ -4,6 +4,7 @@ import { TAX_YEAR_INFO, type TaxYear } from '../engine/taxYears'
 import { sanitizeAmount, usd } from '../lib/format'
 import { Match401kBlock } from './Match401kBlock'
 import { PremiumsBlock } from './PremiumsBlock'
+import { RsuScheduleBlock } from './RsuScheduleBlock'
 
 interface Props {
   inputs: Inputs
@@ -140,13 +141,16 @@ export function InputsPanel({ inputs, onChange, taxYear }: Props) {
               value={inputs.bonus}
               onChange={(n) => set('bonus', n)}
             />
-            <CurrencyField
-              id="rsuVest"
-              label="RSUs vesting this year"
-              hint="Value of the shares on the day they vest"
-              value={inputs.rsuVest}
-              onChange={(n) => set('rsuVest', n)}
-            />
+            {!inputs.rsuUseSchedule && (
+              <CurrencyField
+                id="rsuVest"
+                label="RSUs vesting this year"
+                hint="Value of the shares on the day they vest"
+                value={inputs.rsuVest}
+                onChange={(n) => set('rsuVest', n)}
+              />
+            )}
+            <RsuScheduleBlock inputs={inputs} onChange={onChange} />
           </div>
         </div>
 

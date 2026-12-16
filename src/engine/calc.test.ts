@@ -6,6 +6,7 @@ import {
   NO_ITEMIZED,
   NO_MATCH,
   NO_PREMIUMS,
+  NO_RSU_SCHEDULE,
 } from './defaultRates'
 import type { Inputs } from './types'
 
@@ -101,6 +102,7 @@ describe('engine — Married Filing Jointly regression', () => {
     ...NO_ITEMIZED,
     ...NO_MATCH,
     ...NO_PREMIUMS,
+    ...NO_RSU_SCHEDULE,
     grossSalary: 260000,
     bonus: 0,
     rsuVest: 0,

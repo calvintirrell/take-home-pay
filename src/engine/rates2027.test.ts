@@ -7,6 +7,7 @@ import {
   NO_ITEMIZED,
   NO_MATCH,
   NO_PREMIUMS,
+  NO_RSU_SCHEDULE,
 } from './defaultRates'
 import { TAX_YEARS, TAX_YEAR_INFO } from './taxYears'
 import type { Bracket, FilingStatus, Inputs } from './types'
@@ -211,6 +212,7 @@ const mk = (
   ...NO_ITEMIZED,
   ...NO_MATCH,
   ...NO_PREMIUMS,
+  ...NO_RSU_SCHEDULE,
   grossSalary: gross,
   bonus: 0,
   rsuVest: 0,

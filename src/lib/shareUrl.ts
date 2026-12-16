@@ -2,6 +2,12 @@ import type { Inputs } from '../engine/types'
 import { DEFAULT_INPUTS } from '../engine/defaultRates'
 import { DEFAULT_TAX_YEAR, isTaxYear, type TaxYear } from '../engine/taxYears'
 import { isPayPeriods } from '../engine/payPeriods'
+import {
+  isRsuPattern,
+  normalizeRsuPercents,
+  normalizeRsuYears,
+  type RsuPattern,
+} from '../engine/rsuSchedule'
 
 // Encodes/decodes the user inputs into short URL query params so a scenario can
 // be shared by copying the link. Only inputs travel in the URL; edited rate
@@ -12,6 +18,12 @@ const SHORT = {
   grossSalary: 'g',
   bonus: 'b',
   rsuVest: 'rsu',
+  rsuUseSchedule: 'rsm',
+  rsuGrant: 'rsg',
+  rsuVestYears: 'rsn',
+  rsuPattern: 'rst',
+  rsuCustomPcts: 'rsc',
+  rsuYear: 'rsy',
   filingStatus: 'fs',
   contrib401k: 'k',
   hsa: 'hsa',
@@ -39,6 +51,9 @@ const NUMERIC_KEYS: (keyof typeof SHORT)[] = [
   'grossSalary',
   'bonus',
   'rsuVest',
+  'rsuGrant',
+  'rsuVestYears',
+  'rsuYear',
   'contrib401k',
   'hsa',
   'healthFsa',
@@ -57,6 +72,25 @@ const NUMERIC_KEYS: (keyof typeof SHORT)[] = [
   'otherItemized',
 ]
 
+/** One letter per vesting pattern. */
+const PATTERN_CODES: Record<RsuPattern, string> = {
+  equal: 'e',
+  front: 'f',
+  back: 'b',
+  custom: 'c',
+}
+
+function decodePattern(raw: string | null): RsuPattern {
+  const found = Object.entries(PATTERN_CODES).find(([, code]) => code === raw)?.[0]
+  return isRsuPattern(found) ? found : DEFAULT_INPUTS.rsuPattern
+}
+
+/** "45-35-20" → five percentages; anything unreadable counts as 0. */
+function decodePercents(raw: string | null): number[] {
+  if (raw === null) return [...DEFAULT_INPUTS.rsuCustomPcts]
+  return normalizeRsuPercents(raw.split('-').map((part) => (part === '' ? NaN : Number(part))))
+}
+
 /** Serialize inputs into a query string (no leading "?"). */
 export function encodeInputs(inputs: Inputs, taxYear: TaxYear = DEFAULT_TAX_YEAR): string {
   const p = new URLSearchParams()
@@ -66,6 +100,10 @@ export function encodeInputs(inputs: Inputs, taxYear: TaxYear = DEFAULT_TAX_YEAR
   }
   p.set(SHORT.filingStatus, inputs.filingStatus === 'Married Filing Jointly' ? 'm' : 's')
   p.set(SHORT.itemize, inputs.itemize ? '1' : '0')
+  p.set(SHORT.rsuUseSchedule, inputs.rsuUseSchedule ? '1' : '0')
+  p.set(SHORT.rsuPattern, PATTERN_CODES[inputs.rsuPattern])
+  // Percentages joined with "-": 45-35-20-0-0.
+  p.set(SHORT.rsuCustomPcts, normalizeRsuPercents(inputs.rsuCustomPcts).join('-'))
   return p.toString()
 }
 
@@ -88,11 +126,20 @@ export function decodeInputs(search: string): Inputs | null {
 
   // Only the four real pay schedules are accepted; anything else means the default.
   const payPeriods = num('payPeriods', DEFAULT_INPUTS.payPeriods)
+  const rsuYears = normalizeRsuYears(num('rsuVestYears', DEFAULT_INPUTS.rsuVestYears))
+  const rsuYear = num('rsuYear', DEFAULT_INPUTS.rsuYear)
 
   return {
     grossSalary: num('grossSalary', DEFAULT_INPUTS.grossSalary),
     bonus: num('bonus', DEFAULT_INPUTS.bonus),
     rsuVest: num('rsuVest', DEFAULT_INPUTS.rsuVest),
+    rsuUseSchedule: p.get(SHORT.rsuUseSchedule) === '1',
+    rsuGrant: num('rsuGrant', DEFAULT_INPUTS.rsuGrant),
+    rsuVestYears: rsuYears,
+    rsuPattern: decodePattern(p.get(SHORT.rsuPattern)),
+    rsuCustomPcts: decodePercents(p.get(SHORT.rsuCustomPcts)),
+    // A year outside the schedule means its first year.
+    rsuYear: Number.isInteger(rsuYear) && rsuYear >= 1 && rsuYear <= rsuYears ? rsuYear : 1,
     filingStatus: p.get(SHORT.filingStatus) === 'm' ? 'Married Filing Jointly' : 'Single',
     contrib401k: num('contrib401k', DEFAULT_INPUTS.contrib401k),
     hsa: num('hsa', DEFAULT_INPUTS.hsa),

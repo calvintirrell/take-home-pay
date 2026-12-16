@@ -1,5 +1,6 @@
 import type { RateTables } from './types'
 import { DEFAULT_PAY_PERIODS } from './payPeriods'
+import { DEFAULT_RSU_YEARS, type RsuPattern } from './rsuSchedule'
 
 // 2026 rate tables, ported verbatim from the "Rates 2026" sheet of the source
 // workbook. Sources: IRS Rev. Proc. 2025-32 & IR-2025-111; NY Dept. of Taxation
@@ -191,11 +192,22 @@ export const DEFAULT_RATES_2027: RateTables = {
   },
 }
 
+/** The RSU schedule switched off, with its fields at their starting values. */
+export const NO_RSU_SCHEDULE = {
+  rsuUseSchedule: false,
+  rsuGrant: 0,
+  rsuVestYears: DEFAULT_RSU_YEARS,
+  rsuPattern: 'equal' as RsuPattern,
+  rsuCustomPcts: [25, 25, 25, 25, 0],
+  rsuYear: 1,
+}
+
 /** Default inputs mirroring the source workbook's sample (Single, $180k). */
 export const DEFAULT_INPUTS = {
   grossSalary: 180000,
   bonus: 0,
   rsuVest: 0,
+  ...NO_RSU_SCHEDULE,
   filingStatus: 'Single' as const,
   contrib401k: 24500,
   hsa: 4400,

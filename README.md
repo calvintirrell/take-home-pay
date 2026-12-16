@@ -59,6 +59,14 @@ what is kept, and how the real tax compares with the flat rates employers usuall
 (federal 22%, NY 11.70% + NYC 4.25%, California 10.23%) — the difference is what gets settled
 at filing. Per-paycheck figures stay on salary alone.
 
+### RSU vesting schedule
+
+Instead of typing the RSU value for the year, switch on "Work RSUs out from a grant": enter the
+grant's value, how many years it vests over (1 to 5) and how it is split across them — equal,
+front-loaded, back-loaded, or your own percentage for each year — then pick which year the
+results show. A vesting year runs from one grant anniversary to the next, not January to
+December.
+
 ### Itemized deductions
 
 Off by default (the spreadsheet's standard-deduction model). Switch it on and enter mortgage

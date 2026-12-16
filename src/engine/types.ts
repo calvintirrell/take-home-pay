@@ -2,6 +2,7 @@
 // The engine is a pure function: (Inputs, RateTables) -> CalcResults.
 
 import type { PayPeriods } from './payPeriods'
+import type { RsuPattern } from './rsuSchedule'
 
 export type FilingStatus = 'Single' | 'Married Filing Jointly'
 
@@ -87,6 +88,21 @@ export interface Inputs {
   bonus: number
   /** Value at vest of RSUs vesting during the year (supplemental pay). */
   rsuVest: number
+  /**
+   * Off (the default): `rsuVest` is used as typed. On: the RSU value for the
+   * year is worked out from the grant and its vesting schedule below.
+   */
+  rsuUseSchedule: boolean
+  /** Total value of the RSU grant. */
+  rsuGrant: number
+  /** Length of the vesting period, in years (1–5). */
+  rsuVestYears: number
+  /** How the grant is split across those years. */
+  rsuPattern: RsuPattern
+  /** Percent vesting in each year when the pattern is 'custom' (five slots, unused ones 0). */
+  rsuCustomPcts: number[]
+  /** Which year of the schedule is being shown (1 = the first). */
+  rsuYear: number
   filingStatus: FilingStatus
   contrib401k: number
   hsa: number

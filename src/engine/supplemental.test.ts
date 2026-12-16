@@ -7,6 +7,7 @@ import {
   NO_ITEMIZED,
   NO_MATCH,
   NO_PREMIUMS,
+  NO_RSU_SCHEDULE,
 } from './defaultRates'
 import { TAX_YEARS, TAX_YEAR_INFO, type TaxYear } from './taxYears'
 import type { CalcResults, Inputs, LocationKey } from './types'
@@ -28,6 +29,7 @@ const mk = (
   ...NO_ITEMIZED,
   ...NO_MATCH,
   ...NO_PREMIUMS,
+  ...NO_RSU_SCHEDULE,
   grossSalary: salary,
   bonus,
   rsuVest,
