@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { calculate, bracketTax, ficaTax } from './calc'
-import { DEFAULT_RATES_2026, DEFAULT_INPUTS, NO_ITEMIZED } from './defaultRates'
+import { DEFAULT_RATES_2026, DEFAULT_INPUTS, NO_ITEMIZED, NO_MATCH } from './defaultRates'
 import type { Inputs } from './types'
 
 const RATES = DEFAULT_RATES_2026
@@ -93,6 +93,7 @@ describe('engine — Married Filing Jointly regression', () => {
   // family HSA $8,750, Dependent-Care FSA $5,000.
   const mfj: Inputs = {
     ...NO_ITEMIZED,
+    ...NO_MATCH,
     grossSalary: 260000,
     bonus: 0,
     rsuVest: 0,

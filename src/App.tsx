@@ -1,5 +1,7 @@
 import { lazy, Suspense, useMemo, useState } from 'react'
 import { calculate } from './engine/calc'
+import { match401k } from './engine/match'
+import { TAX_YEAR_INFO } from './engine/taxYears'
 import { DEFAULT_INPUTS } from './engine/defaultRates'
 import type { Inputs } from './engine/types'
 import { InputsPanel } from './components/InputsPanel'
@@ -73,6 +75,10 @@ export default function App() {
   const { rates, setRates, reset, isModified } = useRates(taxYear)
 
   const results = useMemo(() => calculate(inputs, rates), [inputs, rates])
+  const employerMatch = useMemo(
+    () => match401k(inputs, TAX_YEAR_INFO[taxYear].limits).employer,
+    [inputs, taxYear],
+  )
 
   return (
     <div className="min-h-full bg-slate-50 text-slate-900">
@@ -151,7 +157,7 @@ export default function App() {
                 <PaycheckCard results={results} />
               </div>
               <div className="space-y-6">
-                <ResultsTable results={results} />
+                <ResultsTable results={results} employerMatch={employerMatch} />
                 <Suspense fallback={<ChartFallback />}>
                   <BreakdownChart results={results} />
                 </Suspense>

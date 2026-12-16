@@ -1,6 +1,11 @@
 import { describe, it, expect } from 'vitest'
 import { calculate } from './calc'
-import { DEFAULT_INPUTS, DEFAULT_RATES_2026, DEFAULT_RATES_2027 } from './defaultRates'
+import {
+  DEFAULT_INPUTS,
+  DEFAULT_RATES_2026,
+  DEFAULT_RATES_2027,
+  NO_MATCH,
+} from './defaultRates'
 import {
   caItemizedDeduction,
   federalDeduction,
@@ -32,6 +37,7 @@ const mk = (
   [k, hsa, hfsa, dc, ira, other]: number[],
   [mi, pt, ch, oi]: number[],
 ): Inputs => ({
+  ...NO_MATCH,
   grossSalary: salary,
   bonus,
   rsuVest,

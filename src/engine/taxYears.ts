@@ -23,6 +23,8 @@ export function isTaxYear(value: unknown): value is TaxYear {
 export interface ContributionLimits {
   contrib401k: number
   catchUp401k: number
+  /** Most pay a plan may count when figuring contributions and the match (§401(a)(17)). */
+  compLimit401k: number
   hsaSelf: number
   hsaFamily: number
   healthFsa: number
@@ -53,6 +55,7 @@ export const TAX_YEAR_INFO: Record<TaxYear, TaxYearInfo> = {
     limits: {
       contrib401k: 24500,
       catchUp401k: 8000,
+      compLimit401k: 360000,
       hsaSelf: 4400,
       hsaFamily: 8750,
       healthFsa: 3400,
@@ -73,6 +76,7 @@ export const TAX_YEAR_INFO: Record<TaxYear, TaxYearInfo> = {
     limits: {
       contrib401k: 25500,
       catchUp401k: 8500,
+      compLimit401k: 375000,
       hsaSelf: 4500,
       hsaFamily: 9000,
       healthFsa: 3500,

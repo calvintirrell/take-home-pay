@@ -202,11 +202,19 @@ export const DEFAULT_INPUTS = {
   dependentCareFsa: 0,
   traditionalIra: 0,
   otherPreTax: 0,
+  matchRatePct: 0,
+  matchUpToPct: 0,
   itemize: false,
   mortgageInterest: 0,
   propertyTax: 0,
   charitable: 0,
   otherItemized: 0,
+}
+
+/** No employer 401(k) match — handy for building scenarios. */
+export const NO_MATCH = {
+  matchRatePct: 0,
+  matchUpToPct: 0,
 }
 
 /** The itemized-deduction inputs in their "off" state — handy for building scenarios. */

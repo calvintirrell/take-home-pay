@@ -3,6 +3,8 @@ import { usd, usdOrDash, pct } from '../lib/format'
 
 interface Props {
   results: CalcResults
+  /** The employer's 401(k) match for the year (0 when none is entered). */
+  employerMatch?: number
 }
 
 type Accessor = (r: LocationResult) => number
@@ -38,7 +40,11 @@ const methodName = (used: 'standard' | 'itemized') =>
 /** Bonus/RSU rows only appear once the user enters some. */
 const hasSupplemental = (r: LocationResult) => r.income.supplemental > 0
 
-const SECTIONS: SectionSpec[] = [
+/**
+ * Every section of the table. The employer match is the same in every location
+ * and is not part of the tax results, so it is passed in on its own.
+ */
+const buildSections = (employerMatch: number): SectionSpec[] => [
   {
     heading: 'Gross',
     rows: [
@@ -244,6 +250,17 @@ const SECTIONS: SectionSpec[] = [
       },
       { label: 'Total value retained (cash + accounts)', get: (r) => r.totalValueRetained },
       {
+        label: 'Employer 401(k) match (on top of your pay)',
+        get: () => employerMatch,
+        indent: true,
+        visible: () => employerMatch > 0,
+      },
+      {
+        label: 'Total value with the employer match',
+        get: (r) => r.totalValueRetained + employerMatch,
+        visible: () => employerMatch > 0,
+      },
+      {
         label: 'Effective tax rate (taxes ÷ gross)',
         get: (r) => r.effectiveTaxRate,
         variant: 'pct',
@@ -319,16 +336,18 @@ function fmt(value: number, variant: Variant | undefined): string {
 }
 
 /** The sections and rows that apply to these results (inputs are shared by all locations). */
-function visibleSections(r: LocationResult): SectionSpec[] {
-  return SECTIONS.filter((s) => !s.visible || s.visible(r)).map((s) => ({
-    ...s,
-    rows: s.rows.filter((row) => !row.visible || row.visible(r)),
-  }))
+function visibleSections(r: LocationResult, employerMatch: number): SectionSpec[] {
+  return buildSections(employerMatch)
+    .filter((s) => !s.visible || s.visible(r))
+    .map((s) => ({
+      ...s,
+      rows: s.rows.filter((row) => !row.visible || row.visible(r)),
+    }))
 }
 
-export function ResultsTable({ results }: Props) {
+export function ResultsTable({ results, employerMatch = 0 }: Props) {
   const cols: LocationResult[] = [results.nyc, results.seattle, results.sfBay]
-  const sections = visibleSections(results.nyc)
+  const sections = visibleSections(results.nyc, employerMatch)
 
   return (
     <section

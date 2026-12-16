@@ -93,6 +93,13 @@ export interface Inputs {
   traditionalIra: number
   otherPreTax: number
   /**
+   * Employer 401(k) match: the percent of each dollar you contribute that the
+   * employer adds (50 = 50 cents on the dollar). 0 = no match entered.
+   */
+  matchRatePct: number
+  /** The match stops once your own contributions reach this percent of salary (6 = 6%). */
+  matchUpToPct: number
+  /**
    * Off (the default): the standard deduction is used on every return, as in the
    * source workbook. On: each return takes the larger of standard and itemized.
    */

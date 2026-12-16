@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { encodeInputs, decodeInputs, decodeTaxYear, buildShareUrl } from './shareUrl'
-import { DEFAULT_INPUTS, NO_ITEMIZED } from '../engine/defaultRates'
+import { DEFAULT_INPUTS, NO_ITEMIZED, NO_MATCH } from '../engine/defaultRates'
 import type { Inputs } from '../engine/types'
 
 describe('shareUrl encode/decode', () => {
@@ -15,6 +15,7 @@ describe('shareUrl encode/decode', () => {
       bonus: 0,
       rsuVest: 0,
       ...NO_ITEMIZED,
+      ...NO_MATCH,
       filingStatus: 'Married Filing Jointly',
       contrib401k: 24500,
       hsa: 8750,
@@ -107,6 +108,7 @@ describe('bonus and RSUs in share links', () => {
       bonus: 50000,
       rsuVest: 150000,
       ...NO_ITEMIZED,
+      ...NO_MATCH,
       filingStatus: 'Married Filing Jointly',
       contrib401k: 25500,
       hsa: 9000,
@@ -192,6 +194,42 @@ describe('itemized deductions in share links', () => {
   it('the short keys are all distinct', () => {
     const keys = [...new URLSearchParams(encodeInputs(homeowner, 2027)).keys()]
     expect(new Set(keys).size).toBe(keys.length)
-    expect(keys).toHaveLength(16) // y, fs, it and 13 amounts
+    expect(keys).toHaveLength(18) // y, fs, it, 13 amounts and the 2 match percentages
+  })
+})
+
+describe('employer match in share links', () => {
+  const matched: Inputs = { ...DEFAULT_INPUTS, matchRatePct: 50, matchUpToPct: 6 }
+
+  it('encodes the two percentages as mr and mu', () => {
+    const p = new URLSearchParams(encodeInputs(matched))
+    expect(p.get('mr')).toBe('50')
+    expect(p.get('mu')).toBe('6')
+    const none = new URLSearchParams(encodeInputs(DEFAULT_INPUTS))
+    expect(none.get('mr')).toBe('0')
+    expect(none.get('mu')).toBe('0')
+  })
+
+  it('round-trips them, fractions included', () => {
+    expect(decodeInputs('?' + encodeInputs(matched, 2027))).toEqual(matched)
+    const odd = { ...DEFAULT_INPUTS, matchRatePct: 62.5, matchUpToPct: 4.5 }
+    expect(decodeInputs('?' + encodeInputs(odd))).toEqual(odd)
+  })
+
+  it('links without them open with no match', () => {
+    expect(decodeInputs('?g=200000&fs=s&k=1000')).toMatchObject(NO_MATCH)
+  })
+
+  it('a link with only match params is still recognised as ours', () => {
+    expect(decodeInputs('?mr=100&mu=4')).toEqual({
+      ...DEFAULT_INPUTS,
+      matchRatePct: 100,
+      matchUpToPct: 4,
+    })
+    expect(decodeTaxYear('?mr=100')).toBe(2026)
+  })
+
+  it('ignores invalid percentages', () => {
+    expect(decodeInputs('?g=100000&mr=abc&mu=-3')).toMatchObject(NO_MATCH)
   })
 })

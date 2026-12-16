@@ -5,6 +5,7 @@ import {
   DEFAULT_RATES_2026,
   DEFAULT_RATES_2027,
   NO_ITEMIZED,
+  NO_MATCH,
 } from './defaultRates'
 import { TAX_YEARS, TAX_YEAR_INFO } from './taxYears'
 import type { Bracket, FilingStatus, Inputs } from './types'
@@ -207,6 +208,7 @@ const mk = (
   [k, hsa, hfsa, dc, ira, other]: number[],
 ): Inputs => ({
   ...NO_ITEMIZED,
+  ...NO_MATCH,
   grossSalary: gross,
   bonus: 0,
   rsuVest: 0,

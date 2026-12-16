@@ -49,6 +49,7 @@ describe('tax years', () => {
     expect(TAX_YEAR_INFO[2027].limits).toEqual({
       contrib401k: 25500,
       catchUp401k: 8500,
+      compLimit401k: 375000,
       hsaSelf: 4500,
       hsaFamily: 9000,
       healthFsa: 3500,

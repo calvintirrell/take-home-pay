@@ -1,6 +1,8 @@
+import { Fragment } from 'react'
 import type { Inputs, FilingStatus } from '../engine/types'
 import { TAX_YEAR_INFO, type TaxYear } from '../engine/taxYears'
 import { sanitizeAmount, usd } from '../lib/format'
+import { Match401kBlock } from './Match401kBlock'
 
 interface Props {
   inputs: Inputs
@@ -153,14 +155,18 @@ export function InputsPanel({ inputs, onChange, taxYear }: Props) {
           </h3>
           <div className="mt-4 space-y-5">
             {contribFields(taxYear).map((f) => (
-              <CurrencyField
-                key={f.key}
-                id={f.key}
-                label={f.label}
-                hint={f.hint}
-                value={inputs[f.key] as number}
-                onChange={(n) => set(f.key, n as Inputs[typeof f.key])}
-              />
+              <Fragment key={f.key}>
+                <CurrencyField
+                  id={f.key}
+                  label={f.label}
+                  hint={f.hint}
+                  value={inputs[f.key] as number}
+                  onChange={(n) => set(f.key, n as Inputs[typeof f.key])}
+                />
+                {f.key === 'contrib401k' && (
+                  <Match401kBlock inputs={inputs} onChange={onChange} taxYear={taxYear} />
+                )}
+              </Fragment>
             ))}
           </div>
         </div>
