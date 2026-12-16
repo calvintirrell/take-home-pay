@@ -1,6 +1,8 @@
 // Core domain types for the take-home pay calculation engine.
 // The engine is a pure function: (Inputs, RateTables) -> CalcResults.
 
+import type { PayPeriods } from './payPeriods'
+
 export type FilingStatus = 'Single' | 'Married Filing Jointly'
 
 /** One progressive tax bracket. `rate` is the marginal rate at/above the threshold. */
@@ -99,6 +101,17 @@ export interface Inputs {
   matchRatePct: number
   /** The match stops once your own contributions reach this percent of salary (6 = 6%). */
   matchUpToPct: number
+  /** Paychecks in a year: 12 monthly, 24 twice a month, 26 every two weeks, 52 weekly. */
+  payPeriods: PayPeriods
+  /**
+   * Your share of the medical insurance premium, PER PAYCHECK. Like the dental
+   * and vision premiums it is taken out of pay before tax.
+   */
+  medicalPremium: number
+  /** Your share of the dental premium, per paycheck. */
+  dentalPremium: number
+  /** Your share of the vision premium, per paycheck. */
+  visionPremium: number
   /**
    * Off (the default): the standard deduction is used on every return, as in the
    * source workbook. On: each return takes the larger of standard and itemized.
@@ -123,6 +136,19 @@ export interface Contributions {
   traditionalIra: number
   otherPreTax: number
   subtotal: number
+}
+
+/** What you pay toward employer insurance, as yearly amounts. */
+export interface Premiums {
+  medical: number
+  dental: number
+  vision: number
+  /** medical + dental + vision, for the year. */
+  subtotal: number
+  /** The three premiums added up for one paycheck. */
+  perPaycheck: number
+  /** Paychecks in the year — the multiplier between the two. */
+  payPeriods: PayPeriods
 }
 
 /** Where the year's W-2 wages come from. */
@@ -213,9 +239,11 @@ export interface LocationResult {
   gross: number
   income: IncomeBreakdown
   contributions: Contributions
+  /** Insurance premiums for the year (the same in every location). */
+  premiums: Premiums
   deductions: LocationDeductions
   taxes: TaxBreakdown
-  /** Gross minus taxes minus contributions — what hits your bank. */
+  /** Gross minus taxes, contributions and insurance premiums — what hits your bank. */
   cashTakeHome: number
   /**
    * The part of cash take-home that arrives in regular paychecks: what the
@@ -235,6 +263,8 @@ export interface LocationResult {
   taxSavedByContrib: number
   /** Tax saved by itemizing: taxes with the standard deduction everywhere, minus actual. */
   taxSavedByItemizing: number
+  /** Tax saved because the premiums come out before tax: taxes without them, minus actual. */
+  taxSavedByPremiums: number
 }
 
 export type LocationKey = 'nyc' | 'seattle' | 'sfBay'

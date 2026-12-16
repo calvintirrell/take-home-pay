@@ -1,21 +1,15 @@
-import { useState } from 'react'
 import type { CalcResults, LocationResult } from '../engine/types'
+import { PAY_FREQUENCIES, isPayPeriods, type PayPeriods } from '../engine/payPeriods'
 import { usd } from '../lib/format'
 
 interface Props {
   results: CalcResults
+  /** Paychecks in a year — the same setting the insurance premiums use. */
+  payPeriods: PayPeriods
+  onPayPeriodsChange: (next: PayPeriods) => void
 }
 
-const FREQUENCIES: { label: string; periods: number }[] = [
-  { label: 'Annual', periods: 1 },
-  { label: 'Monthly', periods: 12 },
-  { label: 'Semi-monthly (24/yr)', periods: 24 },
-  { label: 'Bi-weekly (26/yr)', periods: 26 },
-  { label: 'Weekly', periods: 52 },
-]
-
-export function PaycheckCard({ results }: Props) {
-  const [periods, setPeriods] = useState(26) // bi-weekly is the common default
+export function PaycheckCard({ results, payPeriods: periods, onPayPeriodsChange }: Props) {
   const cols: LocationResult[] = [results.nyc, results.seattle, results.sfBay]
 
   return (
@@ -23,17 +17,20 @@ export function PaycheckCard({ results }: Props) {
       aria-label="Take-home per paycheck"
       className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
     >
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="text-xs font-semibold uppercase tracking-widest text-sky-600">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        <h2 className="whitespace-nowrap text-xs font-semibold uppercase tracking-widest text-sky-600">
           Cash per paycheck
         </h2>
         <select
           aria-label="Pay frequency"
           value={periods}
-          onChange={(e) => setPeriods(Number(e.target.value))}
+          onChange={(e) => {
+            const n = Number(e.target.value)
+            if (isPayPeriods(n)) onPayPeriodsChange(n)
+          }}
           className="rounded-md border border-slate-300 bg-white py-1 px-2 text-xs text-slate-900 outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-200"
         >
-          {FREQUENCIES.map((f) => (
+          {PAY_FREQUENCIES.map((f) => (
             <option key={f.periods} value={f.periods}>
               {f.label}
             </option>
@@ -55,6 +52,12 @@ export function PaycheckCard({ results }: Props) {
         Cash take-home ÷ pay periods. A rough per-check estimate — real checks vary with
         withholding elections.
       </p>
+      {results.nyc.premiums.perPaycheck > 0 && (
+        <p className="mt-2 text-xs text-slate-500">
+          After {usd(results.nyc.premiums.perPaycheck, 2)} of insurance premiums from each
+          check.
+        </p>
+      )}
       {results.nyc.income.supplemental > 0 && (
         <p className="mt-2 text-xs text-slate-500">
           Salary only — your bonus and RSUs arrive separately and are left out of these checks.

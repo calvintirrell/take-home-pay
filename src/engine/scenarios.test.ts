@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { calculate } from './calc'
-import { DEFAULT_RATES_2026, NO_ITEMIZED, NO_MATCH } from './defaultRates'
+import { DEFAULT_RATES_2026, NO_ITEMIZED, NO_MATCH, NO_PREMIUMS } from './defaultRates'
 import type { FilingStatus, Inputs } from './types'
 
 // Cross-validation across a spread of scenarios. Expected values come from an
@@ -35,6 +35,7 @@ const mk = (
 ): Scenario['input'] => ({
   ...NO_ITEMIZED,
   ...NO_MATCH,
+  ...NO_PREMIUMS,
   grossSalary: gross,
   bonus: 0,
   rsuVest: 0,

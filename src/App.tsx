@@ -154,7 +154,11 @@ export default function App() {
                   onChange={setCalculatorInputs}
                   taxYear={taxYear}
                 />
-                <PaycheckCard results={results} />
+                <PaycheckCard
+                  results={results}
+                  payPeriods={inputs.payPeriods}
+                  onPayPeriodsChange={(payPeriods) => setInputs({ ...inputs, payPeriods })}
+                />
               </div>
               <div className="space-y-6">
                 <ResultsTable results={results} employerMatch={employerMatch} />

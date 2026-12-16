@@ -18,14 +18,28 @@ interface Props {
 
 type Mode = 'split' | 'tax'
 
+interface Series {
+  key: string
+  color: string
+  get: (r: LocationResult) => number
+  /** Left out of the chart and its legend while it is zero everywhere. */
+  optional?: boolean
+}
+
 // Series definitions per mode: label + color + how to pull the value.
-const SPLIT_SERIES: { key: string; color: string; get: (r: LocationResult) => number }[] = [
+const SPLIT_SERIES: Series[] = [
   { key: 'Cash take-home', color: '#0284c7', get: (r) => r.cashTakeHome },
   { key: 'Into accounts', color: '#22c55e', get: (r) => r.contributions.subtotal },
+  {
+    key: 'Insurance premiums',
+    color: '#a855f7',
+    get: (r) => r.premiums.subtotal,
+    optional: true,
+  },
   { key: 'Taxes', color: '#f97316', get: (r) => r.taxes.subtotal },
 ]
 
-const TAX_SERIES: { key: string; color: string; get: (r: LocationResult) => number }[] = [
+const TAX_SERIES: Series[] = [
   { key: 'Federal', color: '#f97316', get: (r) => r.taxes.federalIncome },
   { key: 'FICA', color: '#fb923c', get: (r) => r.taxes.fica },
   { key: 'State', color: '#a855f7', get: (r) => r.taxes.stateIncome },
@@ -51,7 +65,9 @@ function buildData(
 export function BreakdownChart({ results }: Props) {
   const [mode, setMode] = useState<Mode>('split')
   const cols: LocationResult[] = [results.nyc, results.seattle, results.sfBay]
-  const series = mode === 'split' ? SPLIT_SERIES : TAX_SERIES
+  const series = (mode === 'split' ? SPLIT_SERIES : TAX_SERIES).filter(
+    (s) => !s.optional || cols.some((c) => s.get(c) > 0),
+  )
   const data = buildData(cols, series)
 
   return (

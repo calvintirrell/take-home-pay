@@ -37,6 +37,9 @@ const isItemizing = (r: LocationResult) => r.deductions.itemizing
 const methodName = (used: 'standard' | 'itemized') =>
   used === 'itemized' ? 'Itemized' : 'Standard'
 
+/** Premium rows only appear once the user enters some. */
+const hasPremiums = (r: LocationResult) => r.premiums.subtotal > 0
+
 /** Bonus/RSU rows only appear once the user enters some. */
 const hasSupplemental = (r: LocationResult) => r.income.supplemental > 0
 
@@ -111,6 +114,32 @@ const buildSections = (employerMatch: number): SectionSpec[] => [
         get: (r) => r.contributions.subtotal,
         emphasis: true,
       },
+    ],
+  },
+  {
+    heading: 'Insurance premiums',
+    subhead: 'your share for the year, taken out before tax',
+    visible: hasPremiums,
+    rows: [
+      {
+        label: 'Medical premiums',
+        get: (r) => r.premiums.medical,
+        variant: 'moneyDash',
+        indent: true,
+      },
+      {
+        label: 'Dental premiums',
+        get: (r) => r.premiums.dental,
+        variant: 'moneyDash',
+        indent: true,
+      },
+      {
+        label: 'Vision premiums',
+        get: (r) => r.premiums.vision,
+        variant: 'moneyDash',
+        indent: true,
+      },
+      { label: 'Subtotal premiums', get: (r) => r.premiums.subtotal, emphasis: true },
     ],
   },
   {
@@ -308,6 +337,13 @@ const buildSections = (employerMatch: number): SectionSpec[] => [
         get: (r) => r.taxSavedByContrib,
         variant: 'money',
         muted: true,
+      },
+      {
+        label: 'Tax saved by paying premiums before tax',
+        get: (r) => r.taxSavedByPremiums,
+        variant: 'money',
+        muted: true,
+        visible: hasPremiums,
       },
       {
         label: 'Tax saved by itemizing',

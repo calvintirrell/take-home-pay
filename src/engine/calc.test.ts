@@ -1,6 +1,12 @@
 import { describe, it, expect } from 'vitest'
 import { calculate, bracketTax, ficaTax } from './calc'
-import { DEFAULT_RATES_2026, DEFAULT_INPUTS, NO_ITEMIZED, NO_MATCH } from './defaultRates'
+import {
+  DEFAULT_RATES_2026,
+  DEFAULT_INPUTS,
+  NO_ITEMIZED,
+  NO_MATCH,
+  NO_PREMIUMS,
+} from './defaultRates'
 import type { Inputs } from './types'
 
 const RATES = DEFAULT_RATES_2026
@@ -94,6 +100,7 @@ describe('engine — Married Filing Jointly regression', () => {
   const mfj: Inputs = {
     ...NO_ITEMIZED,
     ...NO_MATCH,
+    ...NO_PREMIUMS,
     grossSalary: 260000,
     bonus: 0,
     rsuVest: 0,

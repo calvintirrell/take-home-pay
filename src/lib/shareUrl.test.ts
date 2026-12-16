@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { encodeInputs, decodeInputs, decodeTaxYear, buildShareUrl } from './shareUrl'
-import { DEFAULT_INPUTS, NO_ITEMIZED, NO_MATCH } from '../engine/defaultRates'
+import { DEFAULT_INPUTS, NO_ITEMIZED, NO_MATCH, NO_PREMIUMS } from '../engine/defaultRates'
 import type { Inputs } from '../engine/types'
 
 describe('shareUrl encode/decode', () => {
@@ -16,6 +16,7 @@ describe('shareUrl encode/decode', () => {
       rsuVest: 0,
       ...NO_ITEMIZED,
       ...NO_MATCH,
+      ...NO_PREMIUMS,
       filingStatus: 'Married Filing Jointly',
       contrib401k: 24500,
       hsa: 8750,
@@ -109,6 +110,7 @@ describe('bonus and RSUs in share links', () => {
       rsuVest: 150000,
       ...NO_ITEMIZED,
       ...NO_MATCH,
+      ...NO_PREMIUMS,
       filingStatus: 'Married Filing Jointly',
       contrib401k: 25500,
       hsa: 9000,
@@ -194,7 +196,7 @@ describe('itemized deductions in share links', () => {
   it('the short keys are all distinct', () => {
     const keys = [...new URLSearchParams(encodeInputs(homeowner, 2027)).keys()]
     expect(new Set(keys).size).toBe(keys.length)
-    expect(keys).toHaveLength(18) // y, fs, it, 13 amounts and the 2 match percentages
+    expect(keys).toHaveLength(22) // y, fs, it, pp, 13 amounts, 2 match percentages, 3 premiums
   })
 })
 
@@ -231,5 +233,52 @@ describe('employer match in share links', () => {
 
   it('ignores invalid percentages', () => {
     expect(decodeInputs('?g=100000&mr=abc&mu=-3')).toMatchObject(NO_MATCH)
+  })
+})
+
+describe('premiums and pay schedule in share links', () => {
+  const insured: Inputs = {
+    ...DEFAULT_INPUTS,
+    payPeriods: 24,
+    medicalPremium: 45,
+    dentalPremium: 9.5,
+    visionPremium: 3.5,
+  }
+
+  it('encodes the schedule as pp and the premiums as med, den, vis', () => {
+    const p = new URLSearchParams(encodeInputs(insured))
+    expect(p.get('pp')).toBe('24')
+    expect(p.get('med')).toBe('45')
+    expect(p.get('den')).toBe('9.5')
+    expect(p.get('vis')).toBe('3.5')
+    expect(new URLSearchParams(encodeInputs(DEFAULT_INPUTS)).get('pp')).toBe('26')
+  })
+
+  it('round-trips them on every schedule', () => {
+    for (const payPeriods of [12, 24, 26, 52] as const) {
+      const inputs = { ...insured, payPeriods }
+      expect(decodeInputs('?' + encodeInputs(inputs, 2027))).toEqual(inputs)
+    }
+  })
+
+  it('links without them open with no premiums, paid every two weeks', () => {
+    expect(decodeInputs('?g=200000&fs=s&k=1000')).toMatchObject(NO_PREMIUMS)
+  })
+
+  it.each(['0', '1', '13', '25', '365', '-26', '26.5', 'abc', ''])(
+    'an unknown schedule (pp=%j) falls back to every two weeks',
+    (v) => {
+      expect(decodeInputs(`?g=100000&pp=${v}`)!.payPeriods).toBe(26)
+    },
+  )
+
+  it('a link with only premium params is still recognised as ours', () => {
+    expect(decodeInputs('?med=45')).toEqual({ ...DEFAULT_INPUTS, medicalPremium: 45 })
+    expect(decodeInputs('?pp=52')).toEqual({ ...DEFAULT_INPUTS, payPeriods: 52 })
+    expect(decodeTaxYear('?pp=52')).toBe(2026)
+  })
+
+  it('ignores invalid premiums', () => {
+    expect(decodeInputs('?g=100000&med=abc&den=-4&vis=Infinity')).toMatchObject(NO_PREMIUMS)
   })
 })

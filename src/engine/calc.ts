@@ -11,6 +11,7 @@ import type {
   LocationDeductions,
   LocationKey,
   LocationResult,
+  Premiums,
   RateParams,
   RateTables,
   SupplementalResult,
@@ -38,6 +39,14 @@ import {
 // total. The engine also reports what the supplemental pay costs on its own (the
 // tax with it minus the tax on salary alone) and how that compares with the flat
 // rates employers usually withhold on it.
+//
+// Also beyond the spreadsheet: insurance premiums (medical, dental, vision). The
+// employee's share is entered per paycheck and taken out before tax under the
+// employer's cafeteria plan, so for tax purposes it behaves exactly like the
+// "other pre-tax" amount: it lowers the income-tax bases (federal, NY and CA)
+// and the FICA base, and leaves the gross-wage surcharges alone. Unlike a
+// contribution it is money spent, not money moved into an account, so it is
+// reported on its own and comes out of take-home in full.
 //
 // Also beyond the spreadsheet: itemized deductions (see itemized.ts). They are
 // off unless the user turns them on, so the default model is still the
@@ -119,6 +128,33 @@ const NO_CONTRIBUTIONS: ContribAmounts = {
 }
 
 const LOCATION_KEYS: LocationKey[] = ['nyc', 'seattle', 'sfBay']
+
+/**
+ * The amounts the taxes are figured on: contributions plus pre-tax insurance
+ * premiums. Premiums get the same tax treatment as "other pre-tax", so they are
+ * added there — for the tax arithmetic only, never for what is reported.
+ */
+function withPremiums(c: ContribAmounts, premiums: number): ContribAmounts {
+  return premiums === 0 ? c : { ...c, otherPreTax: c.otherPreTax + premiums }
+}
+
+/** Per-paycheck premiums turned into yearly amounts. */
+export function annualPremiums(
+  inputs: Pick<Inputs, 'payPeriods' | 'medicalPremium' | 'dentalPremium' | 'visionPremium'>,
+): Premiums {
+  const { payPeriods } = inputs
+  const medical = inputs.medicalPremium * payPeriods
+  const dental = inputs.dentalPremium * payPeriods
+  const vision = inputs.visionPremium * payPeriods
+  return {
+    medical,
+    dental,
+    vision,
+    subtotal: medical + dental + vision,
+    perPaycheck: inputs.medicalPremium + inputs.dentalPremium + inputs.visionPremium,
+    payPeriods,
+  }
+}
 
 function totalTax(t: LocationTaxes): number {
   return (
@@ -323,22 +359,35 @@ export function calculate(inputs: Inputs, rates: RateTables): CalcResults {
       }
     : null
 
-  const actual = taxesByLocation(gross, amounts, itemized, rates, fs)
-  // Baseline ($0 contributions) — powers the "tax saved" memo.
-  const zeroContrib = taxesByLocation(gross, NO_CONTRIBUTIONS, itemized, rates, fs)
+  const premiums = annualPremiums(inputs)
+  // What the taxes see: contributions plus the pre-tax premiums.
+  const taxed = withPremiums(amounts, premiums.subtotal)
+
+  const actual = taxesByLocation(gross, taxed, itemized, rates, fs)
+  // Baseline ($0 contributions, premiums still paid) — powers the "tax saved" memo.
+  const zeroContrib = taxesByLocation(
+    gross,
+    withPremiums(NO_CONTRIBUTIONS, premiums.subtotal),
+    itemized,
+    rates,
+    fs,
+  )
+  // No premiums — what paying them before tax is measured against.
+  const noPremiums =
+    premiums.subtotal === 0 ? actual : taxesByLocation(gross, amounts, itemized, rates, fs)
   // Salary alone — what the regular paychecks would be taxed without bonus/RSUs.
   const salaryOnly =
-    supplementalPay === 0 ? actual : taxesByLocation(salary, amounts, itemized, rates, fs)
+    supplementalPay === 0 ? actual : taxesByLocation(salary, taxed, itemized, rates, fs)
   // Standard deduction everywhere — what itemizing is measured against.
   const standardEverywhere =
-    itemized === null ? actual : taxesByLocation(gross, amounts, null, rates, fs)
+    itemized === null ? actual : taxesByLocation(gross, taxed, null, rates, fs)
   const flatWithholding = flatSupplementalWithholding(supplementalPay, rates.params)
 
   const build = (key: LocationKey): LocationResult => {
     const taxes = actual[key].taxes
     const subtotal = totalTax(taxes)
     const taxesIfZeroContrib = totalTax(zeroContrib[key].taxes)
-    const cashTakeHome = gross - subtotal - contributions.subtotal
+    const cashTakeHome = gross - subtotal - contributions.subtotal - premiums.subtotal
 
     const base = salaryOnly[key].taxes
     const supplementalTax = subtotal - totalTax(base)
@@ -361,6 +410,7 @@ export function calculate(inputs: Inputs, rates: RateTables): CalcResults {
       gross,
       income,
       contributions,
+      premiums,
       deductions: actual[key].deductions,
       taxes: { ...taxes, subtotal },
       cashTakeHome,
@@ -372,6 +422,7 @@ export function calculate(inputs: Inputs, rates: RateTables): CalcResults {
       taxesIfZeroContrib,
       taxSavedByContrib: taxesIfZeroContrib - subtotal,
       taxSavedByItemizing: totalTax(standardEverywhere[key].taxes) - subtotal,
+      taxSavedByPremiums: totalTax(noPremiums[key].taxes) - subtotal,
     }
   }
 

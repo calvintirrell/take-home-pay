@@ -1,4 +1,5 @@
 import type { RateTables } from './types'
+import { DEFAULT_PAY_PERIODS } from './payPeriods'
 
 // 2026 rate tables, ported verbatim from the "Rates 2026" sheet of the source
 // workbook. Sources: IRS Rev. Proc. 2025-32 & IR-2025-111; NY Dept. of Taxation
@@ -204,6 +205,10 @@ export const DEFAULT_INPUTS = {
   otherPreTax: 0,
   matchRatePct: 0,
   matchUpToPct: 0,
+  payPeriods: DEFAULT_PAY_PERIODS,
+  medicalPremium: 0,
+  dentalPremium: 0,
+  visionPremium: 0,
   itemize: false,
   mortgageInterest: 0,
   propertyTax: 0,
@@ -215,6 +220,14 @@ export const DEFAULT_INPUTS = {
 export const NO_MATCH = {
   matchRatePct: 0,
   matchUpToPct: 0,
+}
+
+/** No insurance premiums, paid every two weeks — handy for building scenarios. */
+export const NO_PREMIUMS = {
+  payPeriods: DEFAULT_PAY_PERIODS,
+  medicalPremium: 0,
+  dentalPremium: 0,
+  visionPremium: 0,
 }
 
 /** The itemized-deduction inputs in their "off" state — handy for building scenarios. */

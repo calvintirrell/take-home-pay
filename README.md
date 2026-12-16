@@ -68,6 +68,20 @@ state-and-local-tax cap and its phase-down, the 0.5% charitable floor and the to
 New York and California apply their own high-income cut-backs. The results show which method
 each return used and what itemizing saves.
 
+### Employer 401(k) match
+
+Two percentages under the 401(k) field describe the match ("50% of the first 6%" is 50 and 6).
+A summary shows how much of the year's employee limit your own contributions use, what the
+employer adds on top, and whether any of the match is going unclaimed. The match is the
+employer's money: it changes no tax or take-home figure and does not count toward your limit.
+
+### Insurance premiums and pay schedule
+
+Enter your share of the medical, dental and vision premiums per paycheck and pick how often you
+are paid (monthly, twice a month, every two weeks or weekly). The premiums are multiplied up to
+a year, taken out before tax (so they lower income tax and FICA) and out of take-home. The same
+pay schedule sets the cash-per-paycheck figures.
+
 ### Budget tab
 
 Pick the city you would move to and the app turns its take-home into a monthly, six-month and

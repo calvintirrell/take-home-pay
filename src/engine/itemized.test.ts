@@ -5,6 +5,7 @@ import {
   DEFAULT_RATES_2026,
   DEFAULT_RATES_2027,
   NO_MATCH,
+  NO_PREMIUMS,
 } from './defaultRates'
 import {
   caItemizedDeduction,
@@ -38,6 +39,7 @@ const mk = (
   [mi, pt, ch, oi]: number[],
 ): Inputs => ({
   ...NO_MATCH,
+  ...NO_PREMIUMS,
   grossSalary: salary,
   bonus,
   rsuVest,

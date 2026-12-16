@@ -3,6 +3,7 @@ import type { Inputs, FilingStatus } from '../engine/types'
 import { TAX_YEAR_INFO, type TaxYear } from '../engine/taxYears'
 import { sanitizeAmount, usd } from '../lib/format'
 import { Match401kBlock } from './Match401kBlock'
+import { PremiumsBlock } from './PremiumsBlock'
 
 interface Props {
   inputs: Inputs
@@ -43,7 +44,7 @@ function contribFields(taxYear: TaxYear): ContribField[] {
     },
     {
       key: 'otherPreTax',
-      label: 'Other pre-tax (commuter, premiums)',
+      label: 'Other pre-tax (commuter, other)',
       hint: `e.g. transit up to ${usd(l.transitMonthly)}/mo`,
     },
   ]
@@ -170,6 +171,8 @@ export function InputsPanel({ inputs, onChange, taxYear }: Props) {
             ))}
           </div>
         </div>
+
+        <PremiumsBlock inputs={inputs} onChange={onChange} />
 
         <div className="border-t border-slate-100 pt-4">
           <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">

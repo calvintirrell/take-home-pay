@@ -1,6 +1,7 @@
 import type { Inputs } from '../engine/types'
 import { DEFAULT_INPUTS } from '../engine/defaultRates'
 import { DEFAULT_TAX_YEAR, isTaxYear, type TaxYear } from '../engine/taxYears'
+import { isPayPeriods } from '../engine/payPeriods'
 
 // Encodes/decodes the user inputs into short URL query params so a scenario can
 // be shared by copying the link. Only inputs travel in the URL; edited rate
@@ -20,6 +21,10 @@ const SHORT = {
   otherPreTax: 'o',
   matchRatePct: 'mr',
   matchUpToPct: 'mu',
+  payPeriods: 'pp',
+  medicalPremium: 'med',
+  dentalPremium: 'den',
+  visionPremium: 'vis',
   itemize: 'it',
   mortgageInterest: 'mi',
   propertyTax: 'pt',
@@ -42,6 +47,10 @@ const NUMERIC_KEYS: (keyof typeof SHORT)[] = [
   'otherPreTax',
   'matchRatePct',
   'matchUpToPct',
+  'payPeriods',
+  'medicalPremium',
+  'dentalPremium',
+  'visionPremium',
   'mortgageInterest',
   'propertyTax',
   'charitable',
@@ -77,6 +86,9 @@ export function decodeInputs(search: string): Inputs | null {
     return Number.isFinite(n) && n >= 0 ? n : fallback
   }
 
+  // Only the four real pay schedules are accepted; anything else means the default.
+  const payPeriods = num('payPeriods', DEFAULT_INPUTS.payPeriods)
+
   return {
     grossSalary: num('grossSalary', DEFAULT_INPUTS.grossSalary),
     bonus: num('bonus', DEFAULT_INPUTS.bonus),
@@ -90,6 +102,10 @@ export function decodeInputs(search: string): Inputs | null {
     otherPreTax: num('otherPreTax', DEFAULT_INPUTS.otherPreTax),
     matchRatePct: num('matchRatePct', DEFAULT_INPUTS.matchRatePct),
     matchUpToPct: num('matchUpToPct', DEFAULT_INPUTS.matchUpToPct),
+    payPeriods: isPayPeriods(payPeriods) ? payPeriods : DEFAULT_INPUTS.payPeriods,
+    medicalPremium: num('medicalPremium', DEFAULT_INPUTS.medicalPremium),
+    dentalPremium: num('dentalPremium', DEFAULT_INPUTS.dentalPremium),
+    visionPremium: num('visionPremium', DEFAULT_INPUTS.visionPremium),
     itemize: p.get(SHORT.itemize) === '1',
     mortgageInterest: num('mortgageInterest', DEFAULT_INPUTS.mortgageInterest),
     propertyTax: num('propertyTax', DEFAULT_INPUTS.propertyTax),

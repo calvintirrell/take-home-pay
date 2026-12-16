@@ -6,6 +6,7 @@ import {
   DEFAULT_RATES_2027,
   NO_ITEMIZED,
   NO_MATCH,
+  NO_PREMIUMS,
 } from './defaultRates'
 import { TAX_YEARS, TAX_YEAR_INFO, type TaxYear } from './taxYears'
 import type { CalcResults, Inputs, LocationKey } from './types'
@@ -26,6 +27,7 @@ const mk = (
 ): Inputs => ({
   ...NO_ITEMIZED,
   ...NO_MATCH,
+  ...NO_PREMIUMS,
   grossSalary: salary,
   bonus,
   rsuVest,
