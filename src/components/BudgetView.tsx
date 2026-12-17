@@ -8,6 +8,7 @@ import {
   type MoveInCosts,
 } from '../engine/budget'
 import type { MortgageInputs } from '../engine/mortgage'
+import { cashPerPaycheck, payCadence } from '../engine/payPeriods'
 import { salaryAtOffset, salaryRange, SALARY_SLIDER_SPAN } from '../engine/salaryRange'
 import type { CalcResults, Inputs } from '../engine/types'
 import type { TaxYear } from '../engine/taxYears'
@@ -288,11 +289,18 @@ export function BudgetView({
                 ].join(' ')}
               >
                 <span className="block text-sm font-semibold text-slate-900">{c.label}</span>
+                {/* The same figure as the Calculator's "Cash per paycheck" card, on the
+                    pay schedule chosen there; the month under it is what the budget uses. */}
                 <span className="mt-1 block font-mono text-lg font-semibold tabular-nums text-slate-900">
-                  {usd(c.monthlyIncome)}
+                  {usd(cashPerPaycheck(results[c.key], inputs.payPeriods))}
                   <span className="ml-1 text-xs font-normal text-slate-500">
-                    / month take-home
+                    / paycheck take-home
                   </span>
+                </span>
+                <span className="mt-1 block text-xs text-slate-600">
+                  {payCadence(inputs.payPeriods)} ·{' '}
+                  <span className="font-mono tabular-nums">{usd(c.monthlyIncome)}</span> a month
+                  {hasSupplemental && budget.includeSupplemental ? ' with bonus and RSUs' : ''}
                 </span>
                 <span className="mt-1 block text-xs text-slate-600">
                   Housing at {pct(targetPct, 0)}:{' '}
@@ -302,6 +310,11 @@ export function BudgetView({
             )
           })}
         </div>
+
+        <p className="mt-3 text-xs text-slate-500">
+          Paychecks follow the pay schedule chosen under &ldquo;Cash per paycheck&rdquo; on the
+          Calculator tab. The budget below works by the month: a year of paychecks ÷ 12.
+        </p>
 
         {hasSupplemental && (
           <div className="mt-4 flex items-start gap-2">

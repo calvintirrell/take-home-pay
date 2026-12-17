@@ -1,5 +1,10 @@
 import type { CalcResults, LocationResult } from '../engine/types'
-import { PAY_FREQUENCIES, isPayPeriods, type PayPeriods } from '../engine/payPeriods'
+import {
+  PAY_FREQUENCIES,
+  cashPerPaycheck,
+  isPayPeriods,
+  type PayPeriods,
+} from '../engine/payPeriods'
 import { usd } from '../lib/format'
 
 interface Props {
@@ -43,7 +48,7 @@ export function PaycheckCard({ results, payPeriods: periods, onPayPeriodsChange 
           <div key={c.key} className="flex items-baseline justify-between">
             <dt className="text-sm text-slate-600">{c.label}</dt>
             <dd className="font-mono text-sm font-semibold tabular-nums text-slate-900">
-              {usd(c.regularCashTakeHome / periods)}
+              {usd(cashPerPaycheck(c, periods))}
             </dd>
           </div>
         ))}

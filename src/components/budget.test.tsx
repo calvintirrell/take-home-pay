@@ -367,3 +367,84 @@ describe('useBudget', () => {
     expect(sanitizeBudget({ city: 'seattle' })).toEqual({ ...DEFAULT_BUDGET, city: 'seattle' })
   })
 })
+
+describe('Budget city cards follow the Calculator pay schedule (via App)', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    setUrl('')
+  })
+  afterEach(() => setUrl(''))
+
+  const paycheckCard = () => screen.getByRole('region', { name: 'Take-home per paycheck' })
+  /** The three per-paycheck figures on the Calculator card, in city order. */
+  const paycheckFigures = () =>
+    within(paycheckCard())
+      .getAllByRole('definition')
+      .map((d) => d.textContent ?? '')
+  const pickFrequency = (periods: number) =>
+    fireEvent.change(within(paycheckCard()).getByLabelText('Pay frequency'), {
+      target: { value: String(periods) },
+    })
+  const cards = () => [city(/New York City/), city(/Seattle/), city(/SF Bay Area/)]
+
+  it('shows the same per-paycheck figure as "Cash per paycheck", on the default schedule', () => {
+    render(<App />)
+    const figures = paycheckFigures()
+    expect(figures).toEqual(['$3,807', '$4,237', '$3,847'])
+
+    openBudget()
+    cards().forEach((card, i) => {
+      expect(card).toHaveTextContent(`${figures[i]}/ paycheck take-home`)
+      expect(card).toHaveTextContent('Every 2 weeks')
+    })
+    // the month the budget works from is still on the card
+    expect(city(/New York City/)).toHaveTextContent('$8,248 a month')
+  })
+
+  it.each([
+    [12, 'Monthly'],
+    [24, 'Twice a month'],
+    [26, 'Every 2 weeks'],
+    [52, 'Weekly'],
+  ])('follows a change of pay frequency to %i a year', (periods, cadence) => {
+    render(<App />)
+    pickFrequency(periods)
+    const figures = paycheckFigures()
+
+    openBudget()
+    cards().forEach((card, i) => {
+      expect(card).toHaveTextContent(`${figures[i]}/ paycheck take-home`)
+      expect(card).toHaveTextContent(cadence)
+    })
+    // the pay schedule changes the paycheck, never the monthly budget
+    expect(city(/New York City/)).toHaveTextContent('$8,248 a month')
+    expect(city(/New York City/)).toHaveTextContent('Housing at 30%: $2,474')
+  })
+
+  it('keeps following the Calculator after the salary changes', () => {
+    render(<App />)
+    type('Annual gross salary', '210000')
+    pickFrequency(24)
+    const figures = paycheckFigures()
+
+    openBudget()
+    cards().forEach((card, i) =>
+      expect(card).toHaveTextContent(`${figures[i]}/ paycheck take-home`),
+    )
+  })
+
+  it('leaves bonus and RSUs out of the paycheck, and says when the month counts them', () => {
+    render(<App />)
+    type('Annual cash bonus', '20000')
+    const figures = paycheckFigures()
+    expect(figures).toEqual(['$3,807', '$4,237', '$3,847'])
+
+    openBudget()
+    expect(city(/New York City/)).toHaveTextContent(`${figures[0]}/ paycheck take-home`)
+    expect(city(/New York City/)).not.toHaveTextContent('with bonus and RSUs')
+
+    fireEvent.click(screen.getByLabelText('Count bonus and RSUs in the monthly budget'))
+    expect(city(/New York City/)).toHaveTextContent(`${figures[0]}/ paycheck take-home`)
+    expect(city(/New York City/)).toHaveTextContent('a month with bonus and RSUs')
+  })
+})
