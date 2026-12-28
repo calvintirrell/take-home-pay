@@ -26,6 +26,8 @@ budget saved on the device and the tax year picked last time all take precedence
 the tax year back to the starting scenario in one click, so a new scenario can be tried from a
 clean slate. It is greyed out while everything already shows the defaults. It leaves the theme
 alone, and edited rate tables too — those have their own reset inside the rate-tables box.
+Right after a reset an **Undo** link appears beside the button and brings the earlier scenario
+back; it stays until the next change to any number or choice.
 
 ## Tech stack
 

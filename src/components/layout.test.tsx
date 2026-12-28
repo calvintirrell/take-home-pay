@@ -80,7 +80,9 @@ describe('Calculator layout: the per-paycheck bar', () => {
       within(bar()).getByText(/After \$45\.00 of insurance premiums from each\s+check\./),
     ).toBeInTheDocument()
 
-    fireEvent.change(screen.getByLabelText('Annual cash bonus'), { target: { value: '10000' } })
+    fireEvent.change(screen.getByLabelText('Annual cash bonus'), {
+      target: { value: '10000' },
+    })
     expect(within(bar()).getByText(/Salary only/)).toBeInTheDocument()
   })
 

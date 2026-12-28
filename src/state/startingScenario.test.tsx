@@ -107,7 +107,9 @@ describe('the starting scenario itself', () => {
 
   it('is a state the app itself could have produced', () => {
     // a saved budget with these values loads back unchanged
-    expect(sanitizeBudget(JSON.parse(JSON.stringify(STARTING_BUDGET)))).toEqual(STARTING_BUDGET)
+    expect(sanitizeBudget(JSON.parse(JSON.stringify(STARTING_BUDGET)))).toEqual(
+      STARTING_BUDGET,
+    )
     // and a share link of these inputs opens on the same inputs
     expect(decodeInputs(`?${encodeInputs(STARTING_INPUTS, STARTING_TAX_YEAR)}`)).toEqual(
       STARTING_INPUTS,
@@ -164,9 +166,9 @@ describe('a first visit opens on the starting scenario (via App)', () => {
     expect(field('HSA contribution')).toHaveValue('')
     expect(field('Medical premium')).toHaveValue('')
     expect(field('Itemize deductions')).not.toBeChecked()
-    expect(within(region('Take-home per paycheck')).getByLabelText('Pay frequency')).toHaveValue(
-      '26',
-    )
+    expect(
+      within(region('Take-home per paycheck')).getByLabelText('Pay frequency'),
+    ).toHaveValue('26')
   })
 
   it('Calculator tab: the RSU grant is worked out from a schedule', () => {
@@ -368,9 +370,9 @@ describe('“Reset to defaults” goes back to the starting scenario (via App)',
     expect(field('RSU grant value')).toHaveValue('10,000')
     expect(field('Vests over')).toHaveValue('3')
     expect(field('Vesting pattern')).toHaveValue('front')
-    expect(within(region('Take-home per paycheck')).getByLabelText('Pay frequency')).toHaveValue(
-      '26',
-    )
+    expect(
+      within(region('Take-home per paycheck')).getByLabelText('Pay frequency'),
+    ).toHaveValue('26')
     const r = expected()
     expect(rowCells('Cash take-home (spendable now)')).toEqual([
       usd(r.nyc.cashTakeHome),
@@ -391,8 +393,9 @@ describe('“Reset to defaults” goes back to the starting scenario (via App)',
 
   it('is in the header, on both tabs, and has nothing to do on a first visit', () => {
     render(<App />)
-    expect(within(screen.getByRole('banner')).getByRole('button', { name: 'Reset to defaults' }))
-      .toBeDisabled()
+    expect(
+      within(screen.getByRole('banner')).getByRole('button', { name: 'Reset to defaults' }),
+    ).toBeDisabled()
     openBudget()
     expect(reset()).toBeDisabled()
   })
@@ -426,9 +429,12 @@ describe('“Reset to defaults” goes back to the starting scenario (via App)',
     type('Up to (of salary)', '4')
     type('HSA contribution', '3000')
     type('Medical premium', '80')
-    fireEvent.change(within(region('Take-home per paycheck')).getByLabelText('Pay frequency'), {
-      target: { value: '12' },
-    })
+    fireEvent.change(
+      within(region('Take-home per paycheck')).getByLabelText('Pay frequency'),
+      {
+        target: { value: '12' },
+      },
+    )
     fireEvent.click(field('Itemize deductions'))
     type('Property tax', '9000')
     expect(reset()).toBeEnabled()
@@ -472,7 +478,10 @@ describe('“Reset to defaults” goes back to the starting scenario (via App)',
     type('Home price', '650000')
     fireEvent.click(reset())
     // still on the Budget tab
-    expect(screen.getByRole('tab', { name: 'Budget' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('tab', { name: 'Budget' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    )
     expect(window.location.hash).toBe('#budget')
     expectStartingView()
     expect(JSON.parse(localStorage.getItem('thp.budget.v1')!)).toEqual(STARTING_BUDGET)
@@ -575,5 +584,199 @@ describe('“Reset to defaults” goes back to the starting scenario (via App)',
 
     render(<App />) // same address bar and same saved state as after the reset
     expectStartingView()
+  })
+})
+
+describe('Undo after “Reset to defaults” (via App)', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    setUrl('')
+    document.documentElement.classList.remove('dark')
+  })
+  afterEach(() => {
+    setUrl('')
+    document.documentElement.classList.remove('dark')
+  })
+
+  const reset = () => screen.getByRole('button', { name: 'Reset to defaults' })
+  const undo = () => screen.getByRole('button', { name: 'Undo reset' })
+  const noUndo = () => expect(screen.queryByRole('button', { name: 'Undo reset' })).toBeNull()
+  const type = (label: string, value: string) =>
+    fireEvent.change(field(label), { target: { value } })
+  const openCalculator = () => fireEvent.click(screen.getByRole('tab', { name: 'Calculator' }))
+  const slider = () => screen.getByRole('slider', { name: 'Gross salary' }) as HTMLInputElement
+
+  it('is not offered before a reset', () => {
+    render(<App />)
+    noUndo()
+    type('Annual gross salary', '210000')
+    noUndo()
+    expect(within(screen.getByRole('banner')).getByRole('status')).toHaveTextContent('')
+  })
+
+  it('appears beside the button after a reset, in the header', () => {
+    render(<App />)
+    type('Annual gross salary', '210000')
+    fireEvent.click(reset())
+    expect(
+      within(screen.getByRole('banner')).getByRole('button', { name: 'Undo reset' }),
+    ).toHaveTextContent('Undo')
+    expect(undo()).toHaveAttribute(
+      'title',
+      'Bring back the numbers and choices from before the reset',
+    )
+    expect(within(screen.getByRole('banner')).getByRole('status')).toHaveTextContent(
+      'Everything is back to the default numbers. Undo is available.',
+    )
+  })
+
+  it('brings back a scenario built on both tabs, and the year', () => {
+    render(<App />)
+    type('Annual gross salary', '95000')
+    fireEvent.change(field('Filing status'), { target: { value: 'Married Filing Jointly' } })
+    type('Annual cash bonus', '12000')
+    type('HSA contribution', '3000')
+    type('Medical premium', '80')
+    fireEvent.click(field('Itemize deductions'))
+    type('Property tax', '9000')
+    fireEvent.click(screen.getByRole('radio', { name: '2026' }))
+    openBudget()
+    fireEvent.click(city(/SF Bay Area/))
+    fireEvent.change(field('Share of take-home for housing'), { target: { value: '40' } })
+    type('Debt payments', '450')
+    type('Security deposit', '3500')
+    const budgetBefore = localStorage.getItem('thp.budget.v1')
+    openCalculator()
+    const takeHomeBefore = rowCells('Cash take-home (spendable now)')
+
+    fireEvent.click(reset())
+    expect(field('Annual gross salary')).toHaveValue('140,000')
+    expect(screen.getByText('2027 Tax Model')).toBeInTheDocument()
+    fireEvent.click(undo())
+
+    expect(screen.getByText('2026 Tax Model')).toBeInTheDocument()
+    expect(field('Annual gross salary')).toHaveValue('95,000')
+    expect(field('Filing status')).toHaveValue('Married Filing Jointly')
+    expect(field('Annual cash bonus')).toHaveValue('12,000')
+    expect(field('HSA contribution')).toHaveValue('3,000')
+    expect(field('Medical premium')).toHaveValue('80')
+    expect(field('Itemize deductions')).toBeChecked()
+    expect(field('Property tax')).toHaveValue('9,000')
+    expect(rowCells('Cash take-home (spendable now)')).toEqual(takeHomeBefore)
+    openBudget()
+    expect(city(/SF Bay Area/)).toBeChecked()
+    expect(field('Share of take-home for housing')).toHaveValue('40')
+    expect(field('Debt payments')).toHaveValue('450')
+    expect(field('Security deposit')).toHaveValue('3,500')
+    // what is saved on the device is the brought-back budget and year again
+    expect(localStorage.getItem('thp.budget.v1')).toBe(budgetBefore)
+    expect(localStorage.getItem('thp.taxYear')).toBe('2026')
+    // and the two controls are as they were before the reset
+    expect(reset()).toBeEnabled()
+    noUndo()
+    expect(within(screen.getByRole('banner')).getByRole('status')).toHaveTextContent('')
+  })
+
+  it('brings back the Budget salary slider where it was', () => {
+    render(<App />)
+    type('Annual gross salary', '200000')
+    openBudget()
+    fireEvent.change(slider(), { target: { value: '10000' } })
+    fireEvent.click(reset())
+    expect(slider()).toHaveAttribute('aria-valuetext', '$140,000 (as entered)')
+    fireEvent.click(undo())
+    expect(slider()).toHaveAttribute('aria-valuetext', '$210,000 (+$10,000)')
+    expect(slider()).toHaveValue('10000')
+    expect(screen.getByRole('button', { name: 'Back to $200,000' })).toBeInTheDocument()
+  })
+
+  it('puts a share link’s numbers back in the address bar', () => {
+    setUrl('?y=2026&g=95000&fs=m&k=10000&hsa=3000&b=5000#budget')
+    const first = render(<App />)
+    fireEvent.click(reset())
+    expect(window.location.search).toBe('')
+    fireEvent.click(undo())
+    expect(window.location.search).toBe('?y=2026&g=95000&fs=m&k=10000&hsa=3000&b=5000')
+    expect(window.location.hash).toBe('#budget')
+    first.unmount()
+
+    render(<App />) // a reload opens the shared scenario again
+    openCalculator()
+    expect(screen.getByText('2026 Tax Model')).toBeInTheDocument()
+    expect(field('Annual gross salary')).toHaveValue('95,000')
+  })
+
+  it('stays on offer while only the tab or the theme changes', () => {
+    render(<App />)
+    type('Annual gross salary', '210000')
+    fireEvent.click(reset())
+    openBudget()
+    expect(undo()).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('radio', { name: 'Dark' }))
+    expect(undo()).toBeInTheDocument()
+    openCalculator()
+    fireEvent.click(undo())
+    expect(field('Annual gross salary')).toHaveValue('210,000')
+    expect(document.documentElement.classList.contains('dark')).toBe(true)
+  })
+
+  it.each([
+    [
+      'a Calculator number',
+      () => fireEvent.change(field('Annual cash bonus'), { target: { value: '1' } }),
+    ],
+    ['the tax year', () => fireEvent.click(screen.getByRole('radio', { name: '2026' }))],
+    [
+      'a Budget choice',
+      () => {
+        fireEvent.click(screen.getByRole('tab', { name: 'Budget' }))
+        fireEvent.click(city(/New York City/))
+      },
+    ],
+  ])('is withdrawn once %s is changed after the reset', (_what, change) => {
+    render(<App />)
+    type('Annual gross salary', '210000')
+    fireEvent.click(reset())
+    expect(undo()).toBeInTheDocument()
+    change()
+    noUndo()
+  })
+
+  it('does not come back when the change is typed back by hand', () => {
+    render(<App />)
+    type('Annual gross salary', '210000')
+    fireEvent.click(reset())
+    type('Annual gross salary', '150000')
+    noUndo()
+    type('Annual gross salary', '140000') // the defaults again, by hand
+    expect(reset()).toBeDisabled()
+    noUndo()
+  })
+
+  it('reset, undo, reset again: each one works', () => {
+    render(<App />)
+    type('Annual gross salary', '210000')
+    fireEvent.click(reset())
+    fireEvent.click(undo())
+    expect(field('Annual gross salary')).toHaveValue('210,000')
+    fireEvent.click(reset())
+    expect(field('Annual gross salary')).toHaveValue('140,000')
+    expect(reset()).toBeDisabled()
+    fireEvent.click(undo())
+    expect(field('Annual gross salary')).toHaveValue('210,000')
+    type('Annual gross salary', '175000')
+    fireEvent.click(reset())
+    fireEvent.click(undo())
+    expect(field('Annual gross salary')).toHaveValue('175,000')
+  })
+
+  it('is not carried over a reload', () => {
+    const first = render(<App />)
+    type('Annual gross salary', '210000')
+    fireEvent.click(reset())
+    expect(undo()).toBeInTheDocument()
+    first.unmount()
+    render(<App />)
+    noUndo()
   })
 })

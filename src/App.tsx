@@ -1,8 +1,10 @@
-import { lazy, Suspense, useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { calculate } from './engine/calc'
 import { match401k } from './engine/match'
 import { TAX_YEAR_INFO } from './engine/taxYears'
 import type { Inputs } from './engine/types'
+import type { BudgetInputs } from './engine/budget'
+import type { TaxYear } from './engine/taxYears'
 import { InputsPanel } from './components/InputsPanel'
 import { ResultsTable } from './components/ResultsTable'
 import { RatesEditor } from './components/RatesEditor'
@@ -44,6 +46,16 @@ function ChartFallback() {
 function initialInputs(): Inputs {
   const fromUrl = decodeInputs(window.location.search)
   return fromUrl ?? startingInputs()
+}
+
+/** What was on screen just before a reset, kept so the reset can be undone. */
+interface BeforeReset {
+  inputs: Inputs
+  salaryAnchor: number
+  budget: BudgetInputs
+  taxYear: TaxYear
+  /** The share link's numbers in the address bar, if the page was opened from one. */
+  search: string
 }
 
 type View = 'calculator' | 'budget'
@@ -92,7 +104,16 @@ export default function App() {
     sameValue(inputs, STARTING_INPUTS) &&
     sameValue(budget, STARTING_BUDGET)
 
+  const [beforeReset, setBeforeReset] = useState<BeforeReset | null>(null)
+
   const resetToDefaults = () => {
+    setBeforeReset({
+      inputs,
+      salaryAnchor,
+      budget,
+      taxYear,
+      search: window.location.search,
+    })
     const fresh = startingInputs()
     setInputs(fresh)
     setSalaryAnchor(fresh.grossSalary)
@@ -102,6 +123,23 @@ export default function App() {
     // of the address bar; a reload then opens on the defaults too. The tab stays.
     const { pathname, hash } = window.location
     window.history.replaceState(null, '', `${pathname}${hash}`)
+  }
+
+  // Undo is on offer from the reset until the next change to any number or
+  // choice. After that the earlier scenario is gone for good.
+  useEffect(() => {
+    if (!atDefaults) setBeforeReset(null)
+  }, [atDefaults])
+
+  const undoReset = () => {
+    if (!beforeReset) return
+    setInputs(beforeReset.inputs)
+    setSalaryAnchor(beforeReset.salaryAnchor)
+    setBudget(beforeReset.budget)
+    setTaxYear(beforeReset.taxYear)
+    const { pathname, hash } = window.location
+    window.history.replaceState(null, '', `${pathname}${beforeReset.search}${hash}`)
+    setBeforeReset(null)
   }
 
   const results = useMemo(() => calculate(inputs, rates), [inputs, rates])
@@ -127,7 +165,11 @@ export default function App() {
                 <span className="text-xs font-medium text-slate-500">Tax year</span>
                 <TaxYearToggle value={taxYear} onChange={setTaxYear} />
               </div>
-              <ResetButton atDefaults={atDefaults} onReset={resetToDefaults} />
+              <ResetButton
+                atDefaults={atDefaults}
+                onReset={resetToDefaults}
+                onUndo={beforeReset && atDefaults ? undoReset : null}
+              />
             </div>
           </div>
           <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">
