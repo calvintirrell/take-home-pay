@@ -19,6 +19,7 @@ import { useBudget } from './state/useBudget'
 import { useTheme } from './state/useTheme'
 import { BudgetView } from './components/BudgetView'
 import { decodeInputs } from './lib/shareUrl'
+import { formatHash, page, parseHash, sharedQuery, type View } from './lib/address'
 import { sameValue } from './lib/sameValue'
 import { ResetButton } from './components/ResetButton'
 import {
@@ -44,7 +45,7 @@ function ChartFallback() {
 
 /** Seed inputs from the URL (shared link) when present, else the starting scenario. */
 function initialInputs(): Inputs {
-  const fromUrl = decodeInputs(window.location.search)
+  const fromUrl = decodeInputs(sharedQuery())
   return fromUrl ?? startingInputs()
 }
 
@@ -56,9 +57,9 @@ interface BeforeReset {
   taxYear: TaxYear
   /** The share link's numbers in the address bar, if the page was opened from one. */
   search: string
+  /** The same, for a link that carries them after the "#". */
+  hashQuery: string
 }
-
-type View = 'calculator' | 'budget'
 
 const VIEWS: { key: View; label: string }[] = [
   { key: 'calculator', label: 'Calculator' },
@@ -67,7 +68,7 @@ const VIEWS: { key: View; label: string }[] = [
 
 /** The Budget tab is addressed as #budget; anything else is the calculator. */
 function viewFromHash(): View {
-  return window.location.hash === '#budget' ? 'budget' : 'calculator'
+  return parseHash(window.location.hash).view
 }
 
 export default function App() {
@@ -87,14 +88,28 @@ export default function App() {
 
   const setView = (next: View) => {
     setViewState(next)
-    // Keep the tab in the address bar so a reload or a shared link lands on it.
-    const { pathname, search } = window.location
+    // Keep the tab in the address bar so a reload or a shared link lands on it;
+    // a shared scenario's numbers stay where they are.
+    const { pathname, search, hash } = window.location
     window.history.replaceState(
       null,
       '',
-      `${pathname}${search}${next === 'budget' ? '#budget' : ''}`,
+      `${pathname}${search}${formatHash(next, parseHash(hash).query)}`,
     )
   }
+
+  // The address can change under the page without a reload: a share link pasted
+  // over this one, or back / forward. A link with numbers is opened afresh, so
+  // it means exactly what it means on a first visit; a bare tab just switches.
+  useEffect(() => {
+    const onHashChange = () => {
+      const next = parseHash(window.location.hash)
+      if (next.query) page.reload()
+      else setViewState(next.view)
+    }
+    window.addEventListener('hashchange', onHashChange)
+    return () => window.removeEventListener('hashchange', onHashChange)
+  }, [])
   const { rates, setRates, reset, isModified } = useRates(taxYear)
 
   // "Reset to defaults": both tabs and the tax year go back to the starting
@@ -113,6 +128,7 @@ export default function App() {
       budget,
       taxYear,
       search: window.location.search,
+      hashQuery: parseHash(window.location.hash).query,
     })
     const fresh = startingInputs()
     setInputs(fresh)
@@ -122,7 +138,7 @@ export default function App() {
     // A share link's numbers are no longer what is on screen, so take them out
     // of the address bar; a reload then opens on the defaults too. The tab stays.
     const { pathname, hash } = window.location
-    window.history.replaceState(null, '', `${pathname}${hash}`)
+    window.history.replaceState(null, '', `${pathname}${formatHash(parseHash(hash).view)}`)
   }
 
   // Undo is on offer from the reset until the next change to any number or
@@ -138,7 +154,11 @@ export default function App() {
     setBudget(beforeReset.budget)
     setTaxYear(beforeReset.taxYear)
     const { pathname, hash } = window.location
-    window.history.replaceState(null, '', `${pathname}${beforeReset.search}${hash}`)
+    window.history.replaceState(
+      null,
+      '',
+      `${pathname}${beforeReset.search}${formatHash(parseHash(hash).view, beforeReset.hashQuery)}`,
+    )
     setBeforeReset(null)
   }
 

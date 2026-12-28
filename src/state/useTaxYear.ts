@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react'
 import { isTaxYear, type TaxYear } from '../engine/taxYears'
 import { decodeTaxYear } from '../lib/shareUrl'
+import { sharedQuery } from '../lib/address'
 import { STARTING_TAX_YEAR } from './startingScenario'
 
 // Which tax year the app is showing. Order of precedence on load:
@@ -10,7 +11,7 @@ import { STARTING_TAX_YEAR } from './startingScenario'
 const STORAGE_KEY = 'thp.taxYear'
 
 function initialTaxYear(): TaxYear {
-  const fromUrl = decodeTaxYear(window.location.search)
+  const fromUrl = decodeTaxYear(sharedQuery())
   if (fromUrl !== null) return fromUrl
   try {
     const stored = Number(localStorage.getItem(STORAGE_KEY))

@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { render, screen, fireEvent, within, waitFor } from '@testing-library/react'
 import App from '../App'
+import { sharedParamsOf } from '../lib/address'
 
 // End-to-end checks of the tax-year switch through App: header, hints, rate
 // editor, notes, results, share link, and what survives a reload.
@@ -229,12 +230,12 @@ describe('tax year switch (via App)', () => {
       render(<App />)
       fireEvent.click(screen.getByRole('button', { name: /copy shareable link/i }))
       await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1))
-      expect(new URL(writeText.mock.calls[0][0]).searchParams.get('y')).toBe('2026')
+      expect(sharedParamsOf(writeText.mock.calls[0][0]).get('y')).toBe('2026')
 
       pickYear(2027)
       fireEvent.click(screen.getByRole('button', { name: /link copied|copy shareable link/i }))
       await waitFor(() => expect(writeText).toHaveBeenCalledTimes(2))
-      const url = new URL(writeText.mock.calls[1][0])
+      const url = { searchParams: sharedParamsOf(writeText.mock.calls[1][0]) }
       expect(url.searchParams.get('y')).toBe('2027')
       expect(url.searchParams.get('g')).toBe('180000')
     } finally {

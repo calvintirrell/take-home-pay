@@ -37,8 +37,9 @@ back; it stays until the next change to any number or choice.
   tables you edit, in the browser's local storage for this site. Calculator numbers are not kept
   between visits. Clearing the site's data in the browser removes all of it.
 - **Share links carry the numbers.** "Copy shareable link" puts the Calculator inputs in the
-  link itself, so anyone you send it to can read them, and they pass through GitHub's servers
-  like any web address. Share a link only if you are happy to share those numbers.
+  link itself, so anyone you send it to can read them. They sit in the part of the address after
+  the `#`, which a browser keeps to itself and does not send to the server, so they do not pass
+  through GitHub's logs. Share a link only if you are happy to share those numbers.
 - **Hardening:** the built page ships a Content-Security-Policy (own scripts and styles only, no
   outside connections) and a no-referrer policy; numbers from links and from storage are
   checked and bounded before use; the build installs dependencies exactly as locked, without

@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { render, screen, fireEvent, within, waitFor } from '@testing-library/react'
 import App from '../App'
+import { sharedParamsOf } from '../lib/address'
 
 // Bonus & RSU income through the whole app: inputs, the extra result rows, the
 // per-paycheck card, the rate editor, notes and share links.
@@ -262,7 +263,7 @@ describe('bonus & RSU income (via App)', () => {
       type('RSUs vesting this year', '85000')
       fireEvent.click(screen.getByRole('button', { name: /copy shareable link/i }))
       await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1))
-      const url = new URL(writeText.mock.calls[0][0])
+      const url = { searchParams: sharedParamsOf(writeText.mock.calls[0][0]) }
       expect(url.searchParams.get('b')).toBe('15000')
       expect(url.searchParams.get('rsu')).toBe('85000')
       expect(url.searchParams.get('g')).toBe('180000')

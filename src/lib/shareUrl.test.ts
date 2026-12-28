@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { encodeInputs, decodeInputs, decodeTaxYear, buildShareUrl } from './shareUrl'
+import { sharedParamsOf } from './address'
 import {
   DEFAULT_INPUTS,
   NO_ITEMIZED,
@@ -93,11 +94,15 @@ describe('tax year in share links', () => {
   })
 
   it('buildShareUrl puts the year in an absolute URL on the current page', () => {
-    const url = new URL(buildShareUrl(DEFAULT_INPUTS, 2027))
+    const link = buildShareUrl(DEFAULT_INPUTS, 2027)
+    const url = new URL(link)
     expect(url.origin).toBe(window.location.origin)
     expect(url.pathname).toBe(window.location.pathname)
-    expect(url.searchParams.get('y')).toBe('2027')
-    expect(url.searchParams.get('g')).toBe('180000')
+    // the numbers ride after the "#", so nothing of them is sent to the server
+    expect(url.search).toBe('')
+    expect(url.hash.startsWith('#?')).toBe(true)
+    expect(sharedParamsOf(link).get('y')).toBe('2027')
+    expect(sharedParamsOf(link).get('g')).toBe('180000')
   })
 })
 

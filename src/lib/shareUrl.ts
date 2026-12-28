@@ -3,6 +3,7 @@ import { DEFAULT_INPUTS } from '../engine/defaultRates'
 import { DEFAULT_TAX_YEAR, isTaxYear, type TaxYear } from '../engine/taxYears'
 import { isPayPeriods } from '../engine/payPeriods'
 import { MAX_AMOUNT } from './limits'
+import { formatHash } from './address'
 import {
   isRsuPattern,
   normalizeRsuPercents,
@@ -10,8 +11,8 @@ import {
   type RsuPattern,
 } from '../engine/rsuSchedule'
 
-// Encodes/decodes the user inputs into short URL query params so a scenario can
-// be shared by copying the link. Only inputs travel in the URL; edited rate
+// Encodes/decodes the user inputs into short URL params so a scenario can be
+// shared by copying the link. Where in the address they sit is address.ts's job. Only inputs travel in the URL; edited rate
 // tables stay in localStorage (they would bloat the link). The tax year rides
 // along as `y` so the link reopens on the same year's rates.
 
@@ -176,8 +177,12 @@ export function decodeTaxYear(search: string): TaxYear | null {
   return hasInputs || p.has(YEAR_PARAM) ? DEFAULT_TAX_YEAR : null
 }
 
-/** Build an absolute shareable URL for the given inputs, based on the current page. */
+/**
+ * Build an absolute shareable URL for the given inputs, based on the current
+ * page. The numbers go after the "#", which browsers do not send to the server
+ * (see address.ts). The link opens on the Calculator tab.
+ */
 export function buildShareUrl(inputs: Inputs, taxYear: TaxYear = DEFAULT_TAX_YEAR): string {
   const { origin, pathname } = window.location
-  return `${origin}${pathname}?${encodeInputs(inputs, taxYear)}`
+  return `${origin}${pathname}${formatHash('calculator', encodeInputs(inputs, taxYear))}`
 }

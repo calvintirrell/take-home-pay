@@ -19,6 +19,7 @@ const setUrl = (rest: string) => window.history.replaceState({}, '', `/take-home
 /** The page drew both tabs and every figure on screen is a real amount. */
 function expectHealthyPage() {
   expect(screen.getByRole('heading', { name: 'Take-Home Pay Calculator' })).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('tab', { name: 'Calculator' })) // a link may open on Budget
   expect(screen.getByRole('region', { name: 'Results by location' })).toBeInTheDocument()
   expect(document.body.textContent).not.toMatch(/NaN|Infinity|undefined|∞/)
   fireEvent.click(screen.getByRole('tab', { name: 'Budget' }))
@@ -86,6 +87,31 @@ describe('hostile share links', () => {
     const query = PARAMS.map((p) => `${p}=${encodeURIComponent(value)}`).join('&')
     setUrl(`?${query}&it=1&rsm=1`)
     render(<App />)
+    expectHealthyPage()
+  })
+
+  it.each(HOSTILE_VALUES)(
+    'every field set to %j, in a link that carries them after the "#"',
+    (value) => {
+      const query = PARAMS.map((p) => `${p}=${encodeURIComponent(value)}`).join('&')
+      setUrl(`#?${query}&it=1&rsm=1`)
+      render(<App />)
+      expectHealthyPage()
+    },
+  )
+
+  it.each([
+    '#<img src=x onerror=alert(1)>',
+    '#budget?<script>alert(1)</script>',
+    '#?' + '?'.repeat(5000),
+    '#' + 'a'.repeat(100000),
+    '#__proto__?__proto__[polluted]=1',
+    '#budget?g=1e308#?g=5',
+  ])('a hostile address after the "#": %s', (hash) => {
+    setUrl(hash)
+    render(<App />)
+    expect(document.querySelector('img, [onerror]')).toBeNull()
+    expect(({} as Record<string, unknown>).polluted).toBeUndefined()
     expectHealthyPage()
   })
 

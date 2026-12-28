@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { render, screen, fireEvent, within, waitFor } from '@testing-library/react'
 import App from '../App'
+import { sharedParamsOf } from '../lib/address'
 
 // Itemized deductions through the whole app: the switch and its fields, the
 // "Deductions" result rows, the rate editor, notes and share links.
@@ -340,7 +341,7 @@ describe('itemized deductions (via App)', () => {
       type('Other itemized deductions', '750')
       fireEvent.click(screen.getByRole('button', { name: /copy shareable link/i }))
       await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1))
-      const q = new URL(writeText.mock.calls[0][0]).searchParams
+      const q = sharedParamsOf(writeText.mock.calls[0][0])
       expect(q.get('it')).toBe('1')
       expect(q.get('mi')).toBe('18000')
       expect(q.get('pt')).toBe('9000')
