@@ -22,7 +22,7 @@ const FIELDS: { key: PremiumKey; label: string; annual: 'medical' | 'dental' | '
 ]
 
 const control =
-  'w-full rounded-md border border-slate-300 bg-white py-2 text-slate-900 shadow-sm outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-200'
+  'w-full rounded-md border border-slate-300 bg-surface py-2 text-slate-900 shadow-sm outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-200'
 
 export function PremiumsBlock({ inputs, onChange }: Props) {
   const p = annualPremiums(inputs)

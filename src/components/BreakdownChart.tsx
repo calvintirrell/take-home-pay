@@ -28,7 +28,7 @@ interface Series {
 
 // Series definitions per mode: label + color + how to pull the value.
 const SPLIT_SERIES: Series[] = [
-  { key: 'Cash take-home', color: '#0284c7', get: (r) => r.cashTakeHome },
+  { key: 'Cash take-home', color: 'var(--chart-cash)', get: (r) => r.cashTakeHome },
   { key: 'Into accounts', color: '#22c55e', get: (r) => r.contributions.subtotal },
   {
     key: 'Insurance premiums',
@@ -46,7 +46,7 @@ const TAX_SERIES: Series[] = [
   { key: 'City / local', color: '#c084fc', get: (r) => r.taxes.cityLocal },
   {
     key: 'Other payroll',
-    color: '#64748b',
+    color: 'var(--chart-neutral)',
     get: (r) => r.taxes.caSdi + r.taxes.waCares + r.taxes.waPfml + r.taxes.nyPfl,
   },
 ]
@@ -73,10 +73,10 @@ export function BreakdownChart({ results }: Props) {
   return (
     <section
       aria-label="Breakdown chart"
-      className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
+      className="rounded-xl border border-slate-200 bg-surface p-5 shadow-sm"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-xs font-semibold uppercase tracking-widest text-sky-600">
+        <h2 className="text-xs font-semibold uppercase tracking-widest text-sky-600 dark:text-sky-400">
           {mode === 'split' ? 'Where your money goes' : 'Tax breakdown'}
         </h2>
         <div className="inline-flex rounded-md border border-slate-300 p-0.5 text-xs">

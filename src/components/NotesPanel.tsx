@@ -76,11 +76,11 @@ export function NotesPanel({ taxYear }: { taxYear: TaxYear }) {
   return (
     <section
       aria-label="Notes and assumptions"
-      className="rounded-xl border border-slate-200 bg-white shadow-sm"
+      className="rounded-xl border border-slate-200 bg-surface shadow-sm"
     >
       <details>
         <summary className="cursor-pointer list-none px-5 py-4">
-          <span className="text-xs font-semibold uppercase tracking-widest text-sky-600">
+          <span className="text-xs font-semibold uppercase tracking-widest text-sky-600 dark:text-sky-400">
             Notes &amp; assumptions
           </span>
           <span className="ml-2 text-xs text-slate-500">

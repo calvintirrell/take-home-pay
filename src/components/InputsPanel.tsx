@@ -81,7 +81,7 @@ function CurrencyField({
           value={value === 0 ? '' : value.toLocaleString('en-US')}
           placeholder="0"
           onChange={(e) => onChange(sanitizeAmount(e.target.value))}
-          className="w-full rounded-md border border-slate-300 bg-white py-2 pl-7 pr-3 text-right font-mono text-slate-900 shadow-sm outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-200"
+          className="w-full rounded-md border border-slate-300 bg-surface py-2 pl-7 pr-3 text-right font-mono text-slate-900 shadow-sm outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-200"
         />
       </div>
       <p className="mt-1 text-xs text-slate-500">{hint}</p>
@@ -97,9 +97,11 @@ export function InputsPanel({ inputs, onChange, taxYear }: Props) {
   return (
     <section
       aria-label="Inputs"
-      className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
+      className="rounded-xl border border-slate-200 bg-surface p-5 shadow-sm"
     >
-      <h2 className="text-xs font-semibold uppercase tracking-widest text-sky-600">Inputs</h2>
+      <h2 className="text-xs font-semibold uppercase tracking-widest text-sky-600 dark:text-sky-400">
+        Inputs
+      </h2>
       <p className="mt-1 text-xs text-slate-500">
         Edit any field — every number recalculates instantly.
       </p>
@@ -121,7 +123,7 @@ export function InputsPanel({ inputs, onChange, taxYear }: Props) {
             id="filingStatus"
             value={inputs.filingStatus}
             onChange={(e) => set('filingStatus', e.target.value as FilingStatus)}
-            className="mt-1 w-full rounded-md border border-slate-300 bg-white py-2 px-3 text-slate-900 shadow-sm outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-200"
+            className="mt-1 w-full rounded-md border border-slate-300 bg-surface py-2 px-3 text-slate-900 shadow-sm outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-200"
           >
             <option value="Single">Single</option>
             <option value="Married Filing Jointly">Married Filing Jointly</option>

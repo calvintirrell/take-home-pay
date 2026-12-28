@@ -388,7 +388,7 @@ export function ResultsTable({ results, employerMatch = 0 }: Props) {
   return (
     <section
       aria-label="Results by location"
-      className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm"
+      className="overflow-hidden rounded-xl border border-slate-200 bg-surface shadow-sm"
     >
       {/* Desktop / tablet: comparison table */}
       <div className="hidden overflow-x-auto md:block">
@@ -487,7 +487,7 @@ function LocationCard({
     <div className="p-4">
       <div className="flex items-baseline justify-between">
         <h3 className="text-base font-semibold text-slate-900">{location.label}</h3>
-        <span className="font-mono text-sm font-semibold tabular-nums text-sky-700">
+        <span className="font-mono text-sm font-semibold tabular-nums text-sky-700 dark:text-sky-400">
           {usd(location.cashTakeHome)}{' '}
           <span className="text-xs font-normal text-slate-500">take-home</span>
         </span>

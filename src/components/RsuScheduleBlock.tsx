@@ -21,7 +21,7 @@ interface Props {
 }
 
 const control =
-  'w-full rounded-md border border-slate-300 bg-white py-2 text-slate-900 shadow-sm outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-200'
+  'w-full rounded-md border border-slate-300 bg-surface py-2 text-slate-900 shadow-sm outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-200'
 
 /** A percentage for display: whole numbers stay whole, thirds show two places. */
 const pctText = (percent: number) => `${Number(percent.toFixed(2))}%`
@@ -172,7 +172,7 @@ export function RsuScheduleBlock({ inputs, onChange }: Props) {
                     value={Math.round(percent * 100) / 100}
                     max={100}
                     onChange={(n) => setPercent(i, n)}
-                    className="w-full rounded-md border border-slate-300 bg-white py-1 pl-2 pr-6 text-right font-mono text-sm text-slate-900 outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-200"
+                    className="w-full rounded-md border border-slate-300 bg-surface py-1 pl-2 pr-6 text-right font-mono text-sm text-slate-900 outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-200"
                   />
                   <span className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-2 text-sm text-slate-400">
                     %

@@ -1,7 +1,18 @@
 @import 'tailwindcss';
 
+/* `dark:` utilities apply when <html> carries the `dark` class (set by useTheme). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  /* The background of cards, fields and segmented controls. White in light mode. */
+  --color-surface: #ffffff;
+}
+
 :root {
   color-scheme: light;
+  /* Chart series that need a lighter shade on a dark background (see .dark). */
+  --chart-cash: #0284c7;
+  --chart-neutral: #64748b;
 }
 
 html,
@@ -12,4 +23,71 @@ body,
 
 body {
   margin: 0;
+}
+
+/* ---------------------------------------------------------------------------
+   Dark mode
+
+   The components are written once, with the light palette's class names. Dark
+   mode re-points those palette variables: the slate scale is turned upside
+   down (page and inset fills become the darkest steps, text the lightest) and
+   the pale accent fills become deep tints. Colours used as a fill behind white
+   text (sky-600, sky-700) and the bar colours are left alone; the few places
+   that use those same blues as text carry a `dark:` class instead. Two chart
+   series get a lighter shade so their legend and tooltip text stays readable.
+   --------------------------------------------------------------------------- */
+.dark {
+  color-scheme: dark;
+  background-color: #0f172a;
+
+  --color-surface: #1e293b;
+  --chart-cash: #0ea5e9;
+  --chart-neutral: #94a3b8;
+
+  /* fills and lines */
+  --color-slate-50: #0f172a;
+  --color-slate-100: #2b384d;
+  --color-slate-200: #334155;
+  --color-slate-300: #475569;
+  /* text, faintest to strongest */
+  --color-slate-400: #8b9ab0;
+  --color-slate-500: #a3b1c6;
+  --color-slate-600: #cbd5e1;
+  --color-slate-700: #e2e8f0;
+  --color-slate-800: #f1f5f9;
+  --color-slate-900: #f8fafc;
+
+  /* accent fills */
+  --color-sky-50: #10324d;
+  --color-sky-100: #1b4261;
+  --color-sky-200: #0c4a6e;
+  --color-emerald-50: #0d3529;
+  --color-amber-50: #3b2a0a;
+  --color-amber-100: #4d3610;
+  --color-red-50: #42151a;
+  /* accent text */
+  --color-emerald-800: #6ee7b7;
+  --color-amber-700: #fcd34d;
+  --color-amber-800: #fcd34d;
+  --color-red-700: #fca5a5;
+  --color-red-800: #fecaca;
+}
+
+/* The chart library writes its colours as attributes and inline styles. */
+.dark .recharts-cartesian-grid line {
+  stroke: #334155;
+}
+.dark .recharts-cartesian-axis-line,
+.dark .recharts-cartesian-axis-tick-line {
+  stroke: #64748b;
+}
+.dark .recharts-cartesian-axis-tick-value {
+  fill: #cbd5e1;
+}
+.dark .recharts-tooltip-cursor {
+  fill: #2b384d;
+}
+.dark .recharts-default-tooltip {
+  background-color: #0f172a !important;
+  border-color: #475569 !important;
 }

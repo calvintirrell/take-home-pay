@@ -8,6 +8,14 @@
       content="Take-home pay & tax calculator (2026 and 2027) comparing NYC, Seattle, and the SF Bay Area."
     />
     <title>Take-Home Pay · Tax Model</title>
+    <script>
+      // Apply a saved dark theme before the page paints (see src/state/useTheme.ts).
+      try {
+        if (localStorage.getItem('thp.theme') === 'dark') {
+          document.documentElement.classList.add('dark')
+        }
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

@@ -137,7 +137,7 @@ function CompactInput({
           if (e.key === 'Enter') (e.target as HTMLInputElement).blur()
         }}
         className={[
-          'w-full rounded border border-slate-300 bg-white py-1 text-right font-mono text-xs text-slate-900 outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-200',
+          'w-full rounded border border-slate-300 bg-surface py-1 text-right font-mono text-xs text-slate-900 outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-200',
           prefix ? 'pl-5' : 'pl-2',
           suffix ? 'pr-5' : 'pr-2',
         ].join(' ')}
@@ -178,12 +178,12 @@ export function RatesEditor({ taxYear, rates, onChange, onReset, isModified }: P
   return (
     <section
       aria-label="Rate tables"
-      className="rounded-xl border border-slate-200 bg-white shadow-sm"
+      className="rounded-xl border border-slate-200 bg-surface shadow-sm"
     >
       <details>
         <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4">
           <span>
-            <span className="text-xs font-semibold uppercase tracking-widest text-sky-600">
+            <span className="text-xs font-semibold uppercase tracking-widest text-sky-600 dark:text-sky-400">
               Rate tables · {taxYear}
             </span>
             <span className="ml-2 text-xs text-slate-500">

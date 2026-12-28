@@ -61,8 +61,8 @@ const MOVE_IN_FIELDS: { key: keyof MoveInCosts; label: string }[] = [
   { key: 'other', label: 'Furniture & other one-time costs' },
 ]
 
-const card = 'rounded-xl border border-slate-200 bg-white p-5 shadow-sm'
-const eyebrow = 'text-xs font-semibold uppercase tracking-widest text-sky-600'
+const card = 'rounded-xl border border-slate-200 bg-surface p-5 shadow-sm'
+const eyebrow = 'text-xs font-semibold uppercase tracking-widest text-sky-600 dark:text-sky-400'
 
 /** A compact labeled dollar input. */
 function MoneyField({
@@ -94,7 +94,7 @@ function MoneyField({
           value={value === 0 ? '' : value.toLocaleString('en-US')}
           placeholder="0"
           onChange={(e) => onChange(sanitizeAmount(e.target.value))}
-          className="w-full rounded-md border border-slate-300 bg-white py-2 pl-7 pr-3 text-right font-mono text-slate-900 shadow-sm outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-200"
+          className="w-full rounded-md border border-slate-300 bg-surface py-2 pl-7 pr-3 text-right font-mono text-slate-900 shadow-sm outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-200"
         />
       </div>
       {hint && <p className="mt-1 text-xs text-slate-500">{hint}</p>}
@@ -136,7 +136,7 @@ function DecimalField({
           onKeyDown={(e) => {
             if (e.key === 'Enter') (e.target as HTMLInputElement).blur()
           }}
-          className="w-full rounded-md border border-slate-300 bg-white py-2 pl-3 pr-8 text-right font-mono text-slate-900 shadow-sm outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-200"
+          className="w-full rounded-md border border-slate-300 bg-surface py-2 pl-3 pr-8 text-right font-mono text-slate-900 shadow-sm outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-200"
         />
         <span className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400">
           {suffix}
@@ -256,7 +256,7 @@ export function BudgetView({
             <button
               type="button"
               onClick={() => onSalaryChange(range.anchor)}
-              className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 shadow-sm outline-none hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-sky-300"
+              className="rounded-md border border-slate-300 bg-surface px-3 py-1.5 text-sm font-medium text-slate-700 shadow-sm outline-none hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-sky-300"
             >
               Back to {usd(range.anchor)}
             </button>
@@ -361,7 +361,7 @@ export function BudgetView({
             <div
               role="radiogroup"
               aria-label="Rent or buy"
-              className="inline-flex rounded-lg border border-slate-300 bg-white p-0.5"
+              className="inline-flex rounded-lg border border-slate-300 bg-surface p-0.5"
             >
               {(['rent', 'buy'] as const).map((mode) => (
                 <button
@@ -534,7 +534,7 @@ export function BudgetView({
                 id="mortgage-term"
                 value={m.termYears}
                 onChange={(e) => setMortgage({ termYears: Number(e.target.value) })}
-                className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-slate-900 shadow-sm outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-200"
+                className="mt-1 w-full rounded-md border border-slate-300 bg-surface px-3 py-2 text-slate-900 shadow-sm outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-200"
               >
                 {TERMS.map((years) => (
                   <option key={years} value={years}>
@@ -643,7 +643,7 @@ export function BudgetView({
                         Math.round(b.purchase!.payment!.propertyTaxAnnual),
                       )
                     }
-                    className="mt-3 rounded-md border border-sky-600 px-3 py-1.5 text-sm font-medium text-sky-700 hover:bg-sky-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-300"
+                    className="mt-3 rounded-md border border-sky-600 px-3 py-1.5 text-sm font-medium text-sky-700 dark:text-sky-400 hover:bg-sky-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-300"
                   >
                     Use this home in itemized deductions
                   </button>

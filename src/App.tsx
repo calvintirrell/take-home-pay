@@ -11,9 +11,11 @@ import { PaycheckCard } from './components/PaycheckCard'
 import { ShareBar } from './components/ShareBar'
 import { NotesPanel } from './components/NotesPanel'
 import { TaxYearToggle } from './components/TaxYearToggle'
+import { ThemeToggle } from './components/ThemeToggle'
 import { useRates } from './state/useRates'
 import { useTaxYear } from './state/useTaxYear'
 import { useBudget } from './state/useBudget'
+import { useTheme } from './state/useTheme'
 import { BudgetView } from './components/BudgetView'
 import { decodeInputs } from './lib/shareUrl'
 
@@ -24,7 +26,7 @@ const BreakdownChart = lazy(() =>
 
 function ChartFallback() {
   return (
-    <div className="flex h-80 items-center justify-center rounded-xl border border-slate-200 bg-white text-sm text-slate-400 shadow-sm">
+    <div className="flex h-80 items-center justify-center rounded-xl border border-slate-200 bg-surface text-sm text-slate-400 shadow-sm">
       Loading chart…
     </div>
   )
@@ -60,6 +62,7 @@ export default function App() {
   }
   const [taxYear, setTaxYear] = useTaxYear()
   const [budget, setBudget] = useBudget()
+  const [theme, setTheme] = useTheme()
   const [view, setViewState] = useState<View>(viewFromHash)
 
   const setView = (next: View) => {
@@ -85,12 +88,18 @@ export default function App() {
       <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:py-14">
         <header>
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-xs font-semibold uppercase tracking-widest text-sky-600">
+            <p className="text-xs font-semibold uppercase tracking-widest text-sky-600 dark:text-sky-400">
               {taxYear} Tax Model
             </p>
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-medium text-slate-500">Tax year</span>
-              <TaxYearToggle value={taxYear} onChange={setTaxYear} />
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-medium text-slate-500">Theme</span>
+                <ThemeToggle value={theme} onChange={setTheme} />
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-medium text-slate-500">Tax year</span>
+                <TaxYearToggle value={taxYear} onChange={setTaxYear} />
+              </div>
             </div>
           </div>
           <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">
@@ -109,7 +118,7 @@ export default function App() {
         <div
           role="tablist"
           aria-label="View"
-          className="mt-6 inline-flex rounded-lg border border-slate-300 bg-white p-0.5 shadow-sm"
+          className="mt-6 inline-flex rounded-lg border border-slate-300 bg-surface p-0.5 shadow-sm"
         >
           {VIEWS.map((v) => (
             <button

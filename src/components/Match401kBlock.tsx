@@ -15,7 +15,7 @@ interface Props {
 }
 
 const percentInput =
-  'w-full rounded-md border border-slate-300 bg-white py-2 pl-3 pr-7 text-right font-mono text-slate-900 shadow-sm outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-200'
+  'w-full rounded-md border border-slate-300 bg-surface py-2 pl-3 pr-7 text-right font-mono text-slate-900 shadow-sm outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-200'
 
 function PercentField({
   id,

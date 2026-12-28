@@ -10,6 +10,9 @@ client-side React app with editable rate tables and added charts/sharing.
 
 > Estimates for planning only — **not tax advice**. Confirm with a CPA before relying on these figures.
 
+The page opens in light colours; the **Theme** switch at the top turns on a dark mode, and the
+choice is remembered on that device.
+
 ## Tech stack
 
 - **Vite + React + TypeScript** — static SPA, no backend

@@ -35,7 +35,7 @@ export function ShareBar({ inputs, taxYear }: Props) {
   }
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-5 py-3 shadow-sm">
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-surface px-5 py-3 shadow-sm">
       <p className="text-sm text-slate-600">
         Share this scenario — your inputs and the tax year are encoded in the link.
       </p>

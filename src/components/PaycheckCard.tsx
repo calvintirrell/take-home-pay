@@ -20,10 +20,10 @@ export function PaycheckCard({ results, payPeriods: periods, onPayPeriodsChange 
   return (
     <section
       aria-label="Take-home per paycheck"
-      className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
+      className="rounded-xl border border-slate-200 bg-surface p-5 shadow-sm"
     >
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-        <h2 className="whitespace-nowrap text-xs font-semibold uppercase tracking-widest text-sky-600">
+        <h2 className="whitespace-nowrap text-xs font-semibold uppercase tracking-widest text-sky-600 dark:text-sky-400">
           Cash per paycheck
         </h2>
         <select
@@ -33,7 +33,7 @@ export function PaycheckCard({ results, payPeriods: periods, onPayPeriodsChange 
             const n = Number(e.target.value)
             if (isPayPeriods(n)) onPayPeriodsChange(n)
           }}
-          className="rounded-md border border-slate-300 bg-white py-1 px-2 text-xs text-slate-900 outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-200"
+          className="rounded-md border border-slate-300 bg-surface py-1 px-2 text-xs text-slate-900 outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-200"
         >
           {PAY_FREQUENCIES.map((f) => (
             <option key={f.periods} value={f.periods}>
