@@ -394,11 +394,16 @@ describe('Budget city cards follow the Calculator pay schedule (via App)', () =>
 
     openBudget()
     cards().forEach((card, i) => {
-      expect(card).toHaveTextContent(`${figures[i]}/ paycheck take-home`)
+      expect(card).toHaveTextContent(`${figures[i]} a paycheck`)
       expect(card).toHaveTextContent('Every 2 weeks')
     })
-    // the month the budget works from is still on the card
-    expect(city(/New York City/)).toHaveTextContent('$8,248 a month')
+    // the month the budget works from leads the card; the paycheck sits under it
+    expect(city(/New York City/)).toHaveTextContent(
+      /\$8,248\/ month take-home.*Every 2 weeks · \$3,807 a paycheck/,
+    )
+    expect(city(/Seattle/)).toHaveTextContent(
+      /\$9,181\/ month take-home.*Every 2 weeks · \$4,237 a paycheck/,
+    )
   })
 
   it.each([
@@ -413,11 +418,11 @@ describe('Budget city cards follow the Calculator pay schedule (via App)', () =>
 
     openBudget()
     cards().forEach((card, i) => {
-      expect(card).toHaveTextContent(`${figures[i]}/ paycheck take-home`)
+      expect(card).toHaveTextContent(`${figures[i]} a paycheck`)
       expect(card).toHaveTextContent(cadence)
     })
     // the pay schedule changes the paycheck, never the monthly budget
-    expect(city(/New York City/)).toHaveTextContent('$8,248 a month')
+    expect(city(/New York City/)).toHaveTextContent('$8,248/ month take-home')
     expect(city(/New York City/)).toHaveTextContent('Housing at 30%: $2,474')
   })
 
@@ -429,7 +434,7 @@ describe('Budget city cards follow the Calculator pay schedule (via App)', () =>
 
     openBudget()
     cards().forEach((card, i) =>
-      expect(card).toHaveTextContent(`${figures[i]}/ paycheck take-home`),
+      expect(card).toHaveTextContent(`${figures[i]} a paycheck`),
     )
   })
 
@@ -440,11 +445,12 @@ describe('Budget city cards follow the Calculator pay schedule (via App)', () =>
     expect(figures).toEqual(['$3,807', '$4,237', '$3,847'])
 
     openBudget()
-    expect(city(/New York City/)).toHaveTextContent(`${figures[0]}/ paycheck take-home`)
+    expect(city(/New York City/)).toHaveTextContent(`${figures[0]} a paycheck`)
+    expect(city(/New York City/)).toHaveTextContent('$8,248/ month take-home')
     expect(city(/New York City/)).not.toHaveTextContent('with bonus and RSUs')
 
     fireEvent.click(screen.getByLabelText('Count bonus and RSUs in the monthly budget'))
-    expect(city(/New York City/)).toHaveTextContent(`${figures[0]}/ paycheck take-home`)
-    expect(city(/New York City/)).toHaveTextContent('a month with bonus and RSUs')
+    expect(city(/New York City/)).toHaveTextContent(`${figures[0]} a paycheck`)
+    expect(city(/New York City/)).toHaveTextContent('/ month with bonus and RSUs')
   })
 })

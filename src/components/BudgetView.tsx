@@ -289,18 +289,23 @@ export function BudgetView({
                 ].join(' ')}
               >
                 <span className="block text-sm font-semibold text-slate-900">{c.label}</span>
-                {/* The same figure as the Calculator's "Cash per paycheck" card, on the
-                    pay schedule chosen there; the month under it is what the budget uses. */}
+                {/* The month leads because it is what the budget uses. The paycheck under
+                    it is the same figure as the Calculator's "Cash per paycheck" card, on
+                    the pay schedule chosen there. */}
                 <span className="mt-1 block font-mono text-lg font-semibold tabular-nums text-slate-900">
-                  {usd(cashPerPaycheck(results[c.key], inputs.payPeriods))}
+                  {usd(c.monthlyIncome)}
                   <span className="ml-1 text-xs font-normal text-slate-500">
-                    / paycheck take-home
+                    {hasSupplemental && budget.includeSupplemental
+                      ? '/ month with bonus and RSUs'
+                      : '/ month take-home'}
                   </span>
                 </span>
                 <span className="mt-1 block text-xs text-slate-600">
                   {payCadence(inputs.payPeriods)} ·{' '}
-                  <span className="font-mono tabular-nums">{usd(c.monthlyIncome)}</span> a month
-                  {hasSupplemental && budget.includeSupplemental ? ' with bonus and RSUs' : ''}
+                  <span className="font-mono tabular-nums">
+                    {usd(cashPerPaycheck(results[c.key], inputs.payPeriods))}
+                  </span>{' '}
+                  a paycheck
                 </span>
                 <span className="mt-1 block text-xs text-slate-600">
                   Housing at {pct(targetPct, 0)}:{' '}
@@ -312,8 +317,9 @@ export function BudgetView({
         </div>
 
         <p className="mt-3 text-xs text-slate-500">
-          Paychecks follow the pay schedule chosen under &ldquo;Cash per paycheck&rdquo; on the
-          Calculator tab. The budget below works by the month: a year of paychecks ÷ 12.
+          The budget works by the month: a year of paychecks ÷ 12. The paycheck shown under each
+          month follows the pay schedule chosen under &ldquo;Cash per paycheck&rdquo; on the
+          Calculator tab.
         </p>
 
         {hasSupplemental && (
