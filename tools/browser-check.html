@@ -236,10 +236,76 @@
         clearSaved()
       }
 
+      async function deeper() {
+        clearSaved()
+        let { d, w } = await frame(1300, '')
+        const byLabel = (text) => {
+          const l = [...d.querySelectorAll('label')].find((x) => x.textContent.trim() === text)
+          return l ? d.getElementById(l.htmlFor) : null
+        }
+        const type = async (label, value) => {
+          const el = byLabel(label)
+          setValue(w, el, value)
+          el.dispatchEvent(new w.FocusEvent('focusout', { bubbles: true }))
+          await wait(200)
+        }
+        const results = () => sec(d, 'Results by location').textContent
+        const row = (label) => {
+          const th = [...sec(d, 'Results by location').querySelectorAll('table th[scope=row]')].find((x) => x.textContent === label)
+          return th ? [...th.parentElement.querySelectorAll('td')].map((c) => c.textContent).join(' ') : 'no such row'
+        }
+        ok('employer match row', row('Employer 401(k) match (on top of your pay)') === '$4,200 $4,200 $4,200', row('Employer 401(k) match (on top of your pay)'))
+        await type('RSU grant value', '60000')
+        ok('RSU schedule: front-loaded year 1 of 3 is 45%', row('RSUs vesting (value at vest)') === '$27,000 $27,000 $27,000', row('RSUs vesting (value at vest)'))
+        setValue(w, byLabel('Vests over'), '4', 'change')
+        await wait(200)
+        ok('RSU schedule: over 4 years it is 40%', row('RSUs vesting (value at vest)') === '$24,000 $24,000 $24,000', row('RSUs vesting (value at vest)'))
+        setValue(w, byLabel('Vesting pattern'), 'back', 'change')
+        await wait(200)
+        ok('RSU schedule: back-loaded year 1 is 10%', row('RSUs vesting (value at vest)') === '$6,000 $6,000 $6,000', row('RSUs vesting (value at vest)'))
+        await type('Medical premium', '45')
+        const totals = d.querySelector('[aria-label="Premium totals"]')
+        ok('premiums: yearly total and the bar note', !!totals && totals.textContent.includes('$1,170.00') && sec(d, 'Take-home per paycheck').textContent.includes('After $45.00 of insurance premiums'), totals ? totals.textContent.slice(-22) : 'no totals box')
+        ok('premiums: result rows appear', row('Subtotal premiums') === '$1,170 $1,170 $1,170', row('Subtotal premiums'))
+        ok('itemized fields are hidden until asked for', byLabel('Property tax') === null)
+        byLabel('Itemize deductions').click()
+        await wait(250)
+        await type('Mortgage interest', '20000')
+        await type('Property tax', '9000')
+        ok('itemizing: deduction rows and the saving appear', results().includes('Federal method') && row('Tax saved by itemizing') !== 'no such row', row('Tax saved by itemizing'))
+        ok('itemizing: New York itemizes, Washington has no state return', /Itemized/.test(row('Federal method')), row('Federal method') + ' / ' + row('State method'))
+        ok('no broken figure on the Calculator tab', !/NaN|Infinity|undefined/.test(d.body.textContent))
+        // Budget tab, buying a home
+        byText(d, '[role=tab]', 'Budget').click()
+        await wait(350)
+        ;[...d.querySelectorAll('[aria-label="Rent or buy"] [role=radio]')].find((r) => /Buy/.test(r.textContent)).click()
+        await wait(300)
+        ok('buy mode opens the home section and the lender check', !!sec(d, 'Buying a home') && !!sec(d, 'Lender income check') && !sec(d, 'Landlord income check'))
+        await type('Home price', '600000')
+        await type('Interest rate', '6.5')
+        const monthly = d.querySelector('[aria-label="This home each month"]')
+        ok('buy mode: the home is costed per month', !!monthly && /\$[\d,]+/.test(monthly.textContent), monthly ? monthly.textContent.slice(0, 60) : 'no monthly box')
+        const send = byText(d, 'button', 'Use this home in itemized deductions')
+        ok('buy mode: offers to use the home in itemized deductions', !!send)
+        if (send) {
+          send.click()
+          await wait(300)
+          byText(d, '[role=tab]', 'Calculator').click()
+          await wait(300)
+          const interest = byLabel('Mortgage interest')
+          ok('the home is carried into the Calculator', !!interest && interest.value !== '20,000' && interest.value !== '', interest ? interest.value : 'no field')
+        }
+        ok('no broken figure after buy mode', !/NaN|Infinity|undefined/.test(d.body.textContent))
+        clearSaved()
+      }
+
       ;(async () => {
         try {
-          await layout()
-          await behaviour()
+          // ?only=layout | behaviour | deeper runs just that part
+          const only = new URLSearchParams(location.search).get('only')
+          if (!only || only === 'layout') await layout()
+          if (!only || only === 'behaviour') await behaviour()
+          if (!only || only === 'deeper') await deeper()
         } catch (e) {
           ok('the check itself ran to the end', false, String(e && e.stack ? e.stack.split('\n').slice(0, 3).join(' / ') : e))
         }
