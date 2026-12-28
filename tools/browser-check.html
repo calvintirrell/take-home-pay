@@ -33,6 +33,13 @@
       // time per browser; two at once share saved data and trip each other up.
       // It clears the app's saved data for localhost when it starts and ends.
       //
+      // Safari note: Safari stops on a "connection is not secure" warning for a
+      // plain-http localhost address and waits for a click before loading the
+      // page. Nothing can click that for you; plan on one click per run.
+      //
+      // Narrowing a run: ?only=layout|behaviour|deeper, ?widths=1024,1023 and
+      // ?themes=light (handy for the exact widths where the layout switches).
+      //
       // Add ?report=http://127.0.0.1:PORT to have each line sent to a local
       // listener as well, for reading the results without looking at the page.
       const P = '/take-home-pay/'
@@ -73,8 +80,14 @@
 
       if (REPORT) try { navigator.sendBeacon(REPORT + '/line', browser + ' started, visibility ' + document.visibilityState) } catch (e) {}
       async function layout() {
-        for (const width of [1300, 1030, 664, 394]) {
+        // ?widths=1024,1023 and ?themes=light narrow the run, e.g. to test the
+        // exact widths at which the layout switches.
+        const params = new URLSearchParams(location.search)
+        const widths = (params.get('widths') || '1300,1030,664,394').split(',').map(Number).filter((n) => n >= 320)
+        const themes = (params.get('themes') || 'light,dark').split(',')
+        for (const width of widths) {
           for (const dark of [false, true]) {
+            if (!themes.includes(dark ? 'dark' : 'light')) continue
             clearSaved()
             localStorage.setItem('thp.theme', dark ? 'dark' : 'light')
             const tag = `${width}px ${dark ? 'dark' : 'light'}`
