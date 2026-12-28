@@ -62,8 +62,63 @@ Legend: ⬜ Not started · 🟡 In progress · ✅ Complete
 | 12 | Budget — the city cards under "Where are you moving?" show the Calculator's "Cash per paycheck" figure, on the pay schedule chosen there | ✅ Complete | 2026-12-17 |
 | 13 | Budget — the city cards lead with the month's take-home (the figure the budget uses); the paycheck moves to the small line under it | ✅ Complete | 2026-12-28 |
 | 14 | Light / dark theme — a Theme switch in the header (light by default, choice remembered on the device) and a dark mode for both tabs | ✅ Complete | 2026-12-28 |
+| 15 | Calculator — "Cash per paycheck" becomes a full-width bar under the Calculator / Budget picker, above the two columns (removed from the bottom of the left column) | ⬜ Not started | |
+| 16 | Calculator — remove the "How often you are paid" dropdown and its hint from the Insurance premiums section (the bar from item 15 is the one place to set the pay schedule) | ⬜ Not started | |
+| 17 | Calculator — the three full-width boxes at the bottom (share link, rate tables, notes) move into the right column, under the chart, same style at the narrower width | ⬜ Not started | |
 
-**▶ Resume point:** items 1–14 are shipped; nothing is queued. Item 14 (2026-12-28): a Theme switch (Light / Dark) in the header; light stays the default, dark is the `dark` class on `<html>` and is done in `src/index.css` by re-pointing the palette variables, so new components written with the usual slate / sky classes get a dark mode without extra work (use `bg-surface`, not `bg-white`, for card and field backgrounds). Item 13 (2026-12-28): the Budget tab's city cards lead with the month's take-home, which is the figure the budget uses, and show the paycheck from the Calculator's "Cash per paycheck" card in the small line under it (item 12, 2026-12-17, had put the paycheck first). The user decided on 2026-12-28 that the 2026 table's NY PFL and California figures stay as they are — close enough is fine, do not ask again. The Calculator tab now has the employer 401(k) match (item 9), insurance premiums with a pay schedule (item 10) and an RSU vesting schedule (item 11). The user decided on 2026-12-11 that the Budget tab does **not** need share links or a notes section — do not add them unless asked. Earlier follow-ups still stand: refresh the 2027 California table when the FTB publishes tax-year-2027 values (autumn 2027) and the NY supplemental rates when New York publishes its 2027 withholding tables.
+**▶ Resume point:** items 1–14 are shipped; **items 15–17 are queued and not started — the plan is in "Gameplan — Calculator layout (items 15–17)" just below; start with item 15 and put the two open questions there to the user first.** Item 14 (2026-12-28): a Theme switch (Light / Dark) in the header; light stays the default, dark is the `dark` class on `<html>` and is done in `src/index.css` by re-pointing the palette variables, so new components written with the usual slate / sky classes get a dark mode without extra work (use `bg-surface`, not `bg-white`, for card and field backgrounds). Item 13 (2026-12-28): the Budget tab's city cards lead with the month's take-home, which is the figure the budget uses, and show the paycheck from the Calculator's "Cash per paycheck" card in the small line under it (item 12, 2026-12-17, had put the paycheck first). The user decided on 2026-12-28 that the 2026 table's NY PFL and California figures stay as they are — close enough is fine, do not ask again. The Calculator tab now has the employer 401(k) match (item 9), insurance premiums with a pay schedule (item 10) and an RSU vesting schedule (item 11). The user decided on 2026-12-11 that the Budget tab does **not** need share links or a notes section — do not add them unless asked. Earlier follow-ups still stand: refresh the 2027 California table when the FTB publishes tax-year-2027 values (autumn 2027) and the NY supplemental rates when New York publishes its 2027 withholding tables.
+
+---
+
+## Gameplan — Calculator layout (items 15–17)
+
+Written 2026-12-28 at the user's request, for the next session. **Nothing here is built or tested yet.** All three items are layout changes on the Calculator tab: no tax or budget figure changes, the engine is not touched, share links stay as they are. Work one item at a time in the order below (item 16 depends on 15), each with the usual cadence: tests to zero errors → this file → commit + push → next.
+
+**Target layout at desktop width**
+
+```
+header (title, Theme, Tax year)
+[ Calculator | Budget ]
+[ Cash per paycheck — one bar across both columns        ]   ← item 15
+[ Inputs (left, 360 px) ] [ Results table                ]
+[                       ] [ Chart                        ]
+[                       ] [ Share this scenario          ]   ← item 17
+[                       ] [ Rate tables                  ]   ← item 17
+[                       ] [ Notes & assumptions          ]   ← item 17
+footer
+```
+
+**Item 15 — "Cash per paycheck" bar at the top**
+
+- What the user asked: the box now at the bottom of the left column goes to the top of the page, as a horizontal bar across both columns, below the Calculator / Budget picker and above the two columns.
+- Where: `src/App.tsx` (move `<PaycheckCard>` out of the left column to just above `<main>`, inside the Calculator view) and `src/components/PaycheckCard.tsx` (lay it out as a row).
+- Layout: title and the pay-frequency dropdown on the left; the three cities side by side, each a label with its per-paycheck figure; the small notes (rough estimate, premiums, bonus / RSUs left out) on one line under them. At phone width it stacks as it does today.
+- Keep: the section's name "Take-home per paycheck", the "Pay frequency" dropdown label and the `dl` / `dt` / `dd` markup, so the existing tests that read the three figures keep working.
+- Check: the left column is `lg:sticky`; with the card gone it is shorter — confirm it still behaves when the right column is the longer one (see item 17).
+- Tests: the bar comes before the inputs and the results in the page order; the figures and the dropdown still drive the Budget tab's city cards (existing tests in `budget.test.tsx`).
+
+**Item 16 — remove "How often you are paid" from Insurance premiums**
+
+- What the user asked: the dropdown and its hint ("Also sets the 'cash per paycheck' figures below.") are redundant once the bar is at the top, so remove them.
+- Where: `src/components/PremiumsBlock.tsx` (lines around 41–60). The pay schedule itself stays in `inputs.payPeriods` and in share links (`pp=`); only the second control goes.
+- Tests: `premiums.test.tsx` picks the schedule through "How often you are paid" in one place — switch it to the bar's "Pay frequency" dropdown; add a check that the Insurance premiums section has no schedule dropdown.
+- Docs: README "Insurance premiums" paragraph and the matching line in the Notes panel say you pick the schedule there — reword to point at the bar.
+
+**Item 17 — share link, rate tables and notes move into the right column**
+
+- What the user asked: the three boxes at the very bottom move up under the right column only, same style and format, at the right column's narrower width.
+- Where: `src/App.tsx` — move `<ShareBar>`, `<RatesEditor>` and `<NotesPanel>` from the full-width block after `<main>` into the right column's `space-y-6` stack, after the chart, in the same order.
+- Width: the right column is about 720 px against about 1,100 px now. Things to adjust: the opened rate tables sit two side by side at desktop width (`lg:grid-cols-2` in `RatesEditor.tsx`) — at 720 px stack them one per row or confirm they still fit; the rate-table header (title, hint, "Reset to defaults" button) and the share bar (sentence + button) must wrap cleanly; wide bracket tables keep their sideways scroll inside the box.
+- Sticky left column: with the rate tables or notes opened, the right column can become much longer than the left. The left column is taller than a screen, so `lg:sticky` could pin it with its lower fields out of reach — test this and drop the sticky behaviour if so.
+- Phone width: everything is already one column; the order becomes bar, inputs, results, chart, share, rate tables, notes.
+- Tests: the three sections are inside the right column; existing `RatesEditor.test.tsx`, `enhancements.test.tsx` and `taxYear.test.tsx` find them by name and should pass unchanged.
+
+**For every item:** check in Chrome on the production build at desktop width, 660 px and 390 px, **in light and in dark mode**, with the rate tables and notes opened; no sideways overflow, no console messages.
+
+**Open questions for the user (ask before starting; each has a recommendation)**
+
+1. Insurance premium fields are "per paycheck", so they depend on the pay schedule. After the dropdown is removed, should that section keep one line of plain text naming the schedule in use (for example "Per paycheck, on the every-2-weeks schedule set in Cash per paycheck above")? **Recommended: yes** — text only, no control; otherwise it is not clear what "per paycheck" is multiplied by. Alternative: remove everything and rely on the bar.
+2. Should the bar show on the Calculator tab only, or on the Budget tab too? **Recommended: Calculator only** — that is what was asked, and the Budget tab's city cards already show the paycheck.
 
 ---
 
