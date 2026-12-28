@@ -37,3 +37,26 @@ coverage/
 
 # TypeScript incremental build info
 *.tsbuildinfo
+
+# Personal working files: never part of the public repository.
+# (The source workbook sits in this folder while the app is developed.)
+*.xlsx
+*.xls
+*.xlsm
+*.numbers
+*.csv
+~$*
+
+# Secrets and keys, in case one is ever dropped here by mistake
+.env*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Local assistant / editor tool state
+.claude/
+.cursor/
+.agents/
+.sageox/

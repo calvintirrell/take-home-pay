@@ -29,6 +29,21 @@ alone, and edited rate tables too — those have their own reset inside the rate
 Right after a reset an **Undo** link appears beside the button and brings the earlier scenario
 back; it stays until the next change to any number or choice.
 
+## Privacy and security
+
+- **Nothing you type leaves your browser.** The app is a static page with no server, no account,
+  no analytics and no outside requests; every figure is worked out on your device.
+- **What is kept on your device:** your Budget tab choices, the tax year, the theme and any rate
+  tables you edit, in the browser's local storage for this site. Calculator numbers are not kept
+  between visits. Clearing the site's data in the browser removes all of it.
+- **Share links carry the numbers.** "Copy shareable link" puts the Calculator inputs in the
+  link itself, so anyone you send it to can read them, and they pass through GitHub's servers
+  like any web address. Share a link only if you are happy to share those numbers.
+- **Hardening:** the built page ships a Content-Security-Policy (own scripts and styles only, no
+  outside connections) and a no-referrer policy; numbers from links and from storage are
+  checked and bounded before use; the build installs dependencies exactly as locked, without
+  running their install scripts, and only the deploy step can publish.
+
 ## Tech stack
 
 - **Vite + React + TypeScript** — static SPA, no backend
