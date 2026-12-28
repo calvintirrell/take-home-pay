@@ -201,3 +201,80 @@ describe('Calculator layout: the results table header', () => {
     expect(label.className).not.toMatch(/whitespace-nowrap/)
   })
 })
+
+describe('Page header: the four controls in a two-by-two grid', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    setUrl('')
+  })
+  afterEach(() => setUrl(''))
+
+  const header = () => screen.getByRole('banner')
+  const grid = () => within(header()).getByRole('group', { name: 'Page controls' })
+
+  it('holds the tab switch, the theme, the tax year and reset, in that order', () => {
+    render(<App />)
+    const cells = [...grid().children]
+    expect(cells).toHaveLength(4)
+    expect(cells[0]).toBe(within(grid()).getByRole('tablist', { name: 'View' }))
+    expect(cells[1]).toBe(within(grid()).getByRole('radiogroup', { name: 'Theme' }))
+    expect(cells[2]).toContainElement(
+      within(grid()).getByRole('radiogroup', { name: 'Tax year' }),
+    )
+    expect(cells[3]).toContainElement(
+      within(grid()).getByRole('button', { name: 'Reset to defaults' }),
+    )
+  })
+
+  it('is two equal columns, so it is two rows of two', () => {
+    render(<App />)
+    expect(grid().className).toMatch(/(^|\s)grid(\s|$)/)
+    expect(grid().className).toMatch(/grid-cols-\[12rem_12rem\]/)
+  })
+
+  it('the Calculator / Budget switch lives in the header now, and nowhere else', () => {
+    render(<App />)
+    expect(screen.getAllByRole('tablist')).toHaveLength(1)
+    expect(header()).toContainElement(screen.getByRole('tablist', { name: 'View' }))
+    fireEvent.click(within(grid()).getByRole('tab', { name: 'Budget' }))
+    expect(screen.getByRole('region', { name: 'Budget by period' })).toBeInTheDocument()
+    expect(header()).toContainElement(screen.getByRole('tablist', { name: 'View' }))
+    fireEvent.click(within(grid()).getByRole('tab', { name: 'Calculator' }))
+    expect(region('Results by location')).toBeInTheDocument()
+  })
+
+  it('the theme switch has no "Theme" caption; the tax year keeps its caption', () => {
+    render(<App />)
+    expect(within(header()).queryByText('Theme')).toBeNull()
+    expect(within(header()).getByText('Tax year')).toBeInTheDocument()
+    // still named for screen readers, and still Light / Dark
+    const theme = within(header()).getByRole('radiogroup', { name: 'Theme' })
+    expect(
+      within(theme)
+        .getAllByRole('radio')
+        .map((r) => r.textContent),
+    ).toEqual(['Light', 'Dark'])
+  })
+
+  it('the Undo link appears inside the reset cell, not as a fifth cell', () => {
+    render(<App />)
+    fireEvent.change(screen.getByLabelText('Annual gross salary'), {
+      target: { value: '200000' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Reset to defaults' }))
+    expect(grid().children).toHaveLength(4)
+    expect(grid().children[3]).toContainElement(
+      screen.getByRole('button', { name: 'Undo reset' }),
+    )
+  })
+
+  it('the title and the introduction stay in the header beside it', () => {
+    render(<App />)
+    expect(
+      within(header()).getByRole('heading', { name: 'Take-Home Pay Calculator', level: 1 }),
+    ).toBeInTheDocument()
+    expect(grid()).not.toContainElement(
+      within(header()).getByRole('heading', { name: 'Take-Home Pay Calculator' }),
+    )
+  })
+})

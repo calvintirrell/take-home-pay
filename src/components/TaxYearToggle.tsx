@@ -11,7 +11,7 @@ export function TaxYearToggle({ value, onChange }: Props) {
     <div
       role="radiogroup"
       aria-label="Tax year"
-      className="inline-flex rounded-lg border border-slate-300 bg-surface p-0.5 shadow-sm"
+      className="flex w-full rounded-lg border border-slate-300 bg-surface p-0.5 shadow-sm"
     >
       {TAX_YEARS.map((year) => {
         const selected = year === value
@@ -23,7 +23,7 @@ export function TaxYearToggle({ value, onChange }: Props) {
             aria-checked={selected}
             onClick={() => onChange(year)}
             className={[
-              'rounded-md px-3 py-1 font-mono text-sm tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-sky-300',
+              'flex-1 rounded-md px-3 py-1 font-mono text-sm tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-sky-300',
               selected
                 ? 'bg-sky-600 font-semibold text-white'
                 : 'text-slate-600 hover:bg-slate-100',

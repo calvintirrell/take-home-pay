@@ -171,63 +171,70 @@ export default function App() {
   return (
     <div className="min-h-full bg-slate-50 text-slate-900">
       <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:py-14">
-        <header>
-          <div className="flex flex-wrap items-center justify-between gap-3">
+        {/* Page title on the left; on the right the four controls, two by two:
+              which tab, the theme, the tax year, and reset. The two columns are
+              a fixed, equal width, so the grid does not move when the Undo link
+              comes and goes beside the reset button. */}
+        <header className="flex flex-col gap-5 md:flex-row md:items-start md:justify-between md:gap-8">
+          <div className="min-w-0">
             <p className="text-xs font-semibold uppercase tracking-widest text-sky-600 dark:text-sky-400">
               {taxYear} Tax Model
             </p>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-medium text-slate-500">Theme</span>
-                <ThemeToggle value={theme} onChange={setTheme} />
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-medium text-slate-500">Tax year</span>
+            <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">
+              Take-Home Pay Calculator
+            </h1>
+            <p className="mt-3 max-w-2xl text-slate-600">
+              Compare {taxYear} federal, state, local, and payroll deductions across{' '}
+              <span className="font-medium text-slate-900">New York City</span>,{' '}
+              <span className="font-medium text-slate-900">Seattle</span>, and the{' '}
+              <span className="font-medium text-slate-900">SF Bay Area</span>. Pre-tax
+              contributions aren&rsquo;t lost — they move into your own accounts and lower your
+              taxable income.
+            </p>
+          </div>
+
+          <div
+            role="group"
+            aria-label="Page controls"
+            className="grid flex-none grid-cols-[12rem_12rem] items-center gap-x-3 gap-y-2 md:justify-end"
+          >
+            <div
+              role="tablist"
+              aria-label="View"
+              className="flex rounded-lg border border-slate-300 bg-surface p-0.5 shadow-sm"
+            >
+              {VIEWS.map((v) => (
+                <button
+                  key={v.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={view === v.key}
+                  onClick={() => setView(v.key)}
+                  className={[
+                    'flex-1 rounded-md px-4 py-1 text-sm outline-none focus-visible:ring-2 focus-visible:ring-sky-300',
+                    view === v.key
+                      ? 'bg-sky-600 font-semibold text-white'
+                      : 'text-slate-600 hover:bg-slate-100',
+                  ].join(' ')}
+                >
+                  {v.label}
+                </button>
+              ))}
+            </div>
+            <ThemeToggle value={theme} onChange={setTheme} />
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-medium text-slate-500">Tax year</span>
+              <div className="flex-1">
                 <TaxYearToggle value={taxYear} onChange={setTaxYear} />
               </div>
-              <ResetButton
-                atDefaults={atDefaults}
-                onReset={resetToDefaults}
-                onUndo={beforeReset && atDefaults ? undoReset : null}
-              />
             </div>
+            <ResetButton
+              atDefaults={atDefaults}
+              onReset={resetToDefaults}
+              onUndo={beforeReset && atDefaults ? undoReset : null}
+            />
           </div>
-          <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">
-            Take-Home Pay Calculator
-          </h1>
-          <p className="mt-3 max-w-2xl text-slate-600">
-            Compare {taxYear} federal, state, local, and payroll deductions across{' '}
-            <span className="font-medium text-slate-900">New York City</span>,{' '}
-            <span className="font-medium text-slate-900">Seattle</span>, and the{' '}
-            <span className="font-medium text-slate-900">SF Bay Area</span>. Pre-tax
-            contributions aren&rsquo;t lost — they move into your own accounts and lower your
-            taxable income.
-          </p>
         </header>
-
-        <div
-          role="tablist"
-          aria-label="View"
-          className="mt-6 inline-flex rounded-lg border border-slate-300 bg-surface p-0.5 shadow-sm"
-        >
-          {VIEWS.map((v) => (
-            <button
-              key={v.key}
-              type="button"
-              role="tab"
-              aria-selected={view === v.key}
-              onClick={() => setView(v.key)}
-              className={[
-                'rounded-md px-4 py-1.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-sky-300',
-                view === v.key
-                  ? 'bg-sky-600 font-semibold text-white'
-                  : 'text-slate-600 hover:bg-slate-100',
-              ].join(' ')}
-            >
-              {v.label}
-            </button>
-          ))}
-        </div>
 
         {view === 'budget' && (
           <BudgetView

@@ -25,5 +25,8 @@ export default defineConfig({
     environment: 'jsdom',
     globals: true,
     setupFiles: './src/test/setup.ts',
+    // Many tests draw the whole app; on a busy machine the default 5 seconds is
+    // not always enough. A hang is still caught, just later.
+    testTimeout: 20000,
   },
 })

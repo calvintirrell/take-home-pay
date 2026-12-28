@@ -11,7 +11,7 @@ export function ThemeToggle({ value, onChange }: Props) {
     <div
       role="radiogroup"
       aria-label="Theme"
-      className="inline-flex rounded-lg border border-slate-300 bg-surface p-0.5 shadow-sm"
+      className="flex w-full rounded-lg border border-slate-300 bg-surface p-0.5 shadow-sm"
     >
       {THEMES.map((theme) => {
         const selected = theme.key === value
@@ -23,7 +23,7 @@ export function ThemeToggle({ value, onChange }: Props) {
             aria-checked={selected}
             onClick={() => onChange(theme.key)}
             className={[
-              'rounded-md px-3 py-1 text-sm outline-none focus-visible:ring-2 focus-visible:ring-sky-300',
+              'flex-1 rounded-md px-3 py-1 text-sm outline-none focus-visible:ring-2 focus-visible:ring-sky-300',
               selected
                 ? 'bg-sky-600 font-semibold text-white'
                 : 'text-slate-600 hover:bg-slate-100',
