@@ -30,9 +30,15 @@ const type = (label: string, value: string) =>
   fireEvent.change(screen.getByLabelText(label), { target: { value } })
 
 const paycheckCard = () => screen.getByRole('region', { name: 'Take-home per paycheck' })
-const schedule = () => screen.getByLabelText('How often you are paid') as HTMLSelectElement
-const cardSchedule = () =>
+/** The pay schedule is set in one place: the "Cash per paycheck" bar. */
+const schedule = () =>
   within(paycheckCard()).getByLabelText('Pay frequency') as HTMLSelectElement
+/** The Insurance premiums part of the inputs, from its heading to the end. */
+const premiumsSection = () =>
+  within(screen.getByRole('region', { name: 'Inputs' })).getByText('Insurance premiums')
+    .parentElement as HTMLElement
+/** The line of text in Insurance premiums that names the schedule in use. */
+const scheduleLine = () => premiumsSection().querySelector('#premium-schedule') as HTMLElement
 
 /** The example plan: $45.00 + $9.50 + $3.50 = $58.00 a paycheck. */
 function enterPlan() {
@@ -60,7 +66,7 @@ describe('insurance premiums and pay schedule (via App)', () => {
   })
   afterEach(() => setUrl(''))
 
-  it('offers the pay schedule and three premium fields, empty by default', () => {
+  it('offers the pay schedule in the bar and three premium fields, empty by default', () => {
     render(<App />)
     const inputs = screen.getByRole('region', { name: 'Inputs' })
     expect(within(inputs).getByText('Insurance premiums')).toBeInTheDocument()
@@ -156,20 +162,46 @@ describe('insurance premiums and pay schedule (via App)', () => {
     expect(screen.getByLabelText('Premium totals')).toHaveTextContent('Per month$58.00')
   })
 
-  it('the per-paycheck card uses the same schedule, and either control sets it', () => {
+  it('has no pay-schedule control of its own: the bar is the one place to set it', () => {
     render(<App />)
-    expect(cardSchedule().value).toBe('26')
+    expect(screen.queryByLabelText('How often you are paid')).toBeNull()
+    expect(within(premiumsSection()).queryByRole('combobox')).toBeNull()
+    expect(premiumsSection()).not.toHaveTextContent('cash per paycheck” figures below')
+    expect(screen.getAllByLabelText('Pay frequency')).toHaveLength(1)
+  })
+
+  it.each([
+    ['12', 'Paid monthly (12 paychecks a year)'],
+    ['24', 'Paid twice a month (24 paychecks a year)'],
+    ['26', 'Paid every 2 weeks (26 paychecks a year)'],
+    ['52', 'Paid weekly (52 paychecks a year)'],
+  ])('names the schedule in use in plain text (%s a year)', (periods, text) => {
+    render(<App />)
+    fireEvent.change(schedule(), { target: { value: periods } })
+    expect(scheduleLine()).toHaveTextContent(
+      `${text}, as set under “Cash per paycheck” at the top of the page.`,
+    )
+  })
+
+  it('the per-paycheck bar and the premiums use the same schedule', () => {
+    render(<App />)
+    enterPlan()
+    expect(schedule().value).toBe('26')
+    expect(scheduleLine()).toHaveTextContent('Paid every 2 weeks (26 paychecks a year)')
     fireEvent.change(schedule(), { target: { value: '24' } })
-    expect(cardSchedule().value).toBe('24')
-    const base = calculate(DEFAULT_INPUTS, DEFAULT_RATES_2026)
+    const r = expected({ payPeriods: 24 })
+    expect(scheduleLine()).toHaveTextContent('Paid twice a month (24 paychecks a year)')
+    expect(rowCells('Subtotal premiums')).toEqual(['$1,392', '$1,392', '$1,392']) // 58 × 24
     expect(
-      within(paycheckCard()).getByText(usd(base.seattle.regularCashTakeHome / 24)),
+      within(paycheckCard()).getByText(usd(r.seattle.regularCashTakeHome / 24)),
     ).toBeInTheDocument()
 
-    fireEvent.change(cardSchedule(), { target: { value: '52' } })
-    expect(schedule().value).toBe('52')
+    fireEvent.change(schedule(), { target: { value: '52' } })
+    const weekly = expected({ payPeriods: 52 })
+    expect(scheduleLine()).toHaveTextContent('Paid weekly (52 paychecks a year)')
+    expect(rowCells('Subtotal premiums')).toEqual(['$3,016', '$3,016', '$3,016']) // 58 × 52
     expect(
-      within(paycheckCard()).getByText(usd(base.seattle.regularCashTakeHome / 52)),
+      within(paycheckCard()).getByText(usd(weekly.seattle.regularCashTakeHome / 52)),
     ).toBeInTheDocument()
   })
 
@@ -250,7 +282,7 @@ describe('insurance premiums and pay schedule (via App)', () => {
     setUrl('?g=180000&fs=s&k=24500&hsa=4400&pp=24&med=45&den=9.5&vis=3.5')
     render(<App />)
     expect(schedule().value).toBe('24')
-    expect(cardSchedule().value).toBe('24')
+    expect(scheduleLine()).toHaveTextContent('Paid twice a month (24 paychecks a year)')
     expect(screen.getByLabelText('Medical premium')).toHaveValue('45')
     expect(screen.getByLabelText('Dental premium')).toHaveValue('9.5')
     expect(screen.getByLabelText('Vision premium')).toHaveValue('3.5')

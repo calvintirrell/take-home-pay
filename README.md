@@ -88,10 +88,11 @@ employer's money: it changes no tax or take-home figure and does not count towar
 
 ### Insurance premiums and pay schedule
 
-Enter your share of the medical, dental and vision premiums per paycheck and pick how often you
-are paid (monthly, twice a month, every two weeks or weekly). The premiums are multiplied up to
-a year, taken out before tax (so they lower income tax and FICA) and out of take-home. The same
-pay schedule sets the cash-per-paycheck figures.
+Enter your share of the medical, dental and vision premiums per paycheck. How often you are
+paid (monthly, twice a month, every two weeks or weekly) is picked in the "Cash per paycheck"
+bar at the top of the Calculator tab; the premiums section names the schedule in use. The
+premiums are multiplied up to a year, taken out before tax (so they lower income tax and FICA)
+and out of take-home. The same pay schedule sets the cash-per-paycheck figures.
 
 ### Budget tab
 

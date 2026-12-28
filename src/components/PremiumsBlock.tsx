@@ -1,12 +1,13 @@
 import type { Inputs } from '../engine/types'
 import { annualPremiums } from '../engine/calc'
-import { PAY_FREQUENCIES, isPayPeriods } from '../engine/payPeriods'
+import { payCadence } from '../engine/payPeriods'
 import { usd } from '../lib/format'
 import { DecimalInput } from './DecimalInput'
 
-// Pay schedule and the three insurance premiums. Premiums are typed the way a
-// benefits sheet states them — per paycheck — so the pay schedule sits with
-// them: it is what turns them into a yearly cost.
+// The three insurance premiums. Premiums are typed the way a benefits sheet
+// states them — per paycheck — and the pay schedule turns them into a yearly
+// cost. The schedule is set in the "Cash per paycheck" bar at the top of the
+// page; this section only names the one in use.
 
 interface Props {
   inputs: Inputs
@@ -35,32 +36,12 @@ export function PremiumsBlock({ inputs, onChange }: Props) {
       <p className="mt-1 text-xs text-slate-500">
         Your share of each plan, per paycheck. Taken out before tax.
       </p>
+      <p id="premium-schedule" className="mt-1 text-xs text-slate-500">
+        Paid {payCadence(inputs.payPeriods).toLowerCase()} ({inputs.payPeriods} paychecks a
+        year), as set under &ldquo;Cash per paycheck&rdquo; at the top of the page.
+      </p>
 
       <div className="mt-4 space-y-5">
-        <div>
-          <label htmlFor="payPeriods" className="block text-sm font-medium text-slate-700">
-            How often you are paid
-          </label>
-          <select
-            id="payPeriods"
-            value={inputs.payPeriods}
-            onChange={(e) => {
-              const n = Number(e.target.value)
-              if (isPayPeriods(n)) onChange({ ...inputs, payPeriods: n })
-            }}
-            className={`mt-1 px-3 ${control}`}
-          >
-            {PAY_FREQUENCIES.map((f) => (
-              <option key={f.periods} value={f.periods}>
-                {f.label}
-              </option>
-            ))}
-          </select>
-          <p className="mt-1 text-xs text-slate-500">
-            Also sets the &ldquo;cash per paycheck&rdquo; figures below.
-          </p>
-        </div>
-
         {FIELDS.map((f) => (
           <div key={f.key}>
             <label htmlFor={f.key} className="block text-sm font-medium text-slate-700">
