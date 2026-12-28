@@ -62,7 +62,8 @@ const MOVE_IN_FIELDS: { key: keyof MoveInCosts; label: string }[] = [
 ]
 
 const card = 'rounded-xl border border-slate-200 bg-surface p-5 shadow-sm'
-const eyebrow = 'text-xs font-semibold uppercase tracking-widest text-sky-600 dark:text-sky-400'
+const eyebrow =
+  'text-xs font-semibold uppercase tracking-widest text-sky-600 dark:text-sky-400'
 
 /** A compact labeled dollar input. */
 function MoneyField({
@@ -317,9 +318,9 @@ export function BudgetView({
         </div>
 
         <p className="mt-3 text-xs text-slate-500">
-          The budget works by the month: a year of paychecks ÷ 12. The paycheck shown under each
-          month follows the pay schedule chosen under &ldquo;Cash per paycheck&rdquo; on the
-          Calculator tab.
+          The budget works by the month: a year of paychecks ÷ 12. The paycheck shown under
+          each month follows the pay schedule chosen under &ldquo;Cash per paycheck&rdquo; on
+          the Calculator tab.
         </p>
 
         {hasSupplemental && (

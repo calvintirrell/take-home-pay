@@ -10,7 +10,9 @@ describe('responsive results + a11y', () => {
 
   it('renders a mobile card heading per location', () => {
     render(<App />)
-    expect(screen.getByRole('heading', { name: 'New York City', level: 3 })).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { name: 'New York City', level: 3 }),
+    ).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Seattle (WA)', level: 3 })).toBeInTheDocument()
     expect(
       screen.getByRole('heading', { name: 'SF Bay Area (CA)', level: 3 }),

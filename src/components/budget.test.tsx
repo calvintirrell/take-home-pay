@@ -433,9 +433,7 @@ describe('Budget city cards follow the Calculator pay schedule (via App)', () =>
     const figures = paycheckFigures()
 
     openBudget()
-    cards().forEach((card, i) =>
-      expect(card).toHaveTextContent(`${figures[i]} a paycheck`),
-    )
+    cards().forEach((card, i) => expect(card).toHaveTextContent(`${figures[i]} a paycheck`))
   })
 
   it('leaves bonus and RSUs out of the paycheck, and says when the month counts them', () => {

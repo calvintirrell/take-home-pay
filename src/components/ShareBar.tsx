@@ -44,7 +44,11 @@ export function ShareBar({ inputs, taxYear }: Props) {
         onClick={onCopy}
         className="flex-none rounded-md bg-sky-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-sky-700 focus:outline-none focus:ring-2 focus:ring-sky-300"
       >
-        {state === 'copied' ? 'Link copied ✓' : state === 'error' ? 'Copy failed' : 'Copy shareable link'}
+        {state === 'copied'
+          ? 'Link copied ✓'
+          : state === 'error'
+            ? 'Copy failed'
+            : 'Copy shareable link'}
       </button>
     </div>
   )
