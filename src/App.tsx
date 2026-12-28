@@ -156,17 +156,20 @@ export default function App() {
 
         {view === 'calculator' && (
           <>
-            <main className="mt-8 grid grid-cols-1 items-start gap-6 lg:grid-cols-[360px_1fr]">
+            {/* The per-paycheck bar runs across both columns, above them. */}
+            <div className="mt-6">
+              <PaycheckCard
+                results={results}
+                payPeriods={inputs.payPeriods}
+                onPayPeriodsChange={(payPeriods) => setInputs({ ...inputs, payPeriods })}
+              />
+            </div>
+            <main className="mt-6 grid grid-cols-1 items-start gap-6 lg:grid-cols-[360px_1fr]">
               <div className="space-y-6 lg:sticky lg:top-6">
                 <InputsPanel
                   inputs={inputs}
                   onChange={setCalculatorInputs}
                   taxYear={taxYear}
-                />
-                <PaycheckCard
-                  results={results}
-                  payPeriods={inputs.payPeriods}
-                  onPayPeriodsChange={(payPeriods) => setInputs({ ...inputs, payPeriods })}
                 />
               </div>
               <div className="space-y-6">
