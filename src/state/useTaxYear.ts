@@ -1,11 +1,12 @@
 import { useCallback, useState } from 'react'
-import { DEFAULT_TAX_YEAR, isTaxYear, type TaxYear } from '../engine/taxYears'
+import { isTaxYear, type TaxYear } from '../engine/taxYears'
 import { decodeTaxYear } from '../lib/shareUrl'
+import { STARTING_TAX_YEAR } from './startingScenario'
 
 // Which tax year the app is showing. Order of precedence on load:
 //   1. a shared link (its `y` param, or 2026 for links made before `y` existed),
 //   2. the year picked last time on this device,
-//   3. the default year.
+//   3. the starting scenario's year.
 const STORAGE_KEY = 'thp.taxYear'
 
 function initialTaxYear(): TaxYear {
@@ -17,7 +18,7 @@ function initialTaxYear(): TaxYear {
   } catch {
     // ignore unavailable localStorage
   }
-  return DEFAULT_TAX_YEAR
+  return STARTING_TAX_YEAR
 }
 
 export function useTaxYear(): [TaxYear, (year: TaxYear) => void] {

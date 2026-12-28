@@ -13,6 +13,15 @@ client-side React app with editable rate tables and added charts/sharing.
 The page opens in light colours; the **Theme** switch at the top turns on a dark mode, and the
 choice is remembered on that device.
 
+### What it opens on
+
+A first visit opens on a **starting scenario** so that both tabs show a worked example straight
+away: tax year 2027, a single filer on $140,000 with a 401(k) contribution, an employer match
+of 50% of the first 6% and a $10,000 RSU grant vesting over three years; on the Budget tab,
+renting in Seattle with 25% of take-home for housing and a set of monthly spending lines. These
+are round example figures, kept in one file, `src/state/startingScenario.ts`. A share link, a
+budget saved on the device and the tax year picked last time all take precedence over it.
+
 ## Tech stack
 
 - **Vite + React + TypeScript** — static SPA, no backend

@@ -1,0 +1,335 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+import { render, screen, fireEvent, within, renderHook } from '@testing-library/react'
+import App from '../App'
+import { calculate } from '../engine/calc'
+import { DEFAULT_INPUTS, DEFAULT_RATES_2027 } from '../engine/defaultRates'
+import { DEFAULT_BUDGET } from '../engine/budget'
+import { rsuVestForYear } from '../engine/rsuSchedule'
+import { decodeInputs, encodeInputs } from '../lib/shareUrl'
+import { usd } from '../lib/format'
+import { sanitizeBudget, useBudget } from './useBudget'
+import { useTaxYear } from './useTaxYear'
+import {
+  STARTING_BUDGET,
+  STARTING_INPUTS,
+  STARTING_TAX_YEAR,
+  startingBudget,
+  startingInputs,
+} from './startingScenario'
+
+// Every other test file starts the app from the workbook's sample (see
+// src/test/setup.ts). This one switches that replacement off and checks the
+// real thing: what a new visitor sees on both tabs.
+vi.unmock('./startingScenario')
+
+const setUrl = (rest: string) => window.history.replaceState({}, '', `/take-home-pay/${rest}`)
+
+const field = (label: string) => screen.getByLabelText(label) as HTMLInputElement
+const region = (name: string) => screen.getByRole('region', { name })
+const openBudget = () => fireEvent.click(screen.getByRole('tab', { name: 'Budget' }))
+const city = (name: RegExp) =>
+  within(screen.getByRole('radiogroup', { name: 'City to budget for' })).getByRole('radio', {
+    name,
+  })
+
+function rowCells(rowLabel: string): string[] {
+  const table = within(region('Results by location')).getByRole('table')
+  const row = within(table).getByText(rowLabel).closest('tr')!
+  return within(row)
+    .getAllByRole('cell')
+    .map((c) => c.textContent ?? '')
+}
+
+function budgetCells(rowLabel: string): string[] {
+  const table = within(region('Budget by period')).getByRole('table')
+  const row = within(table).getByText(rowLabel).closest('tr')!
+  return within(row)
+    .getAllByRole('cell')
+    .map((c) => c.textContent ?? '')
+}
+
+const expected = () => calculate(STARTING_INPUTS, DEFAULT_RATES_2027)
+
+describe('the starting scenario itself', () => {
+  it('is the real one in this file, not the workbook sample', () => {
+    expect(STARTING_INPUTS).not.toEqual(DEFAULT_INPUTS)
+    expect(STARTING_BUDGET).not.toEqual(DEFAULT_BUDGET)
+  })
+
+  it('opens on tax year 2027', () => {
+    expect(STARTING_TAX_YEAR).toBe(2027)
+  })
+
+  it('Calculator: a single filer on $140,000 with a match and an RSU grant', () => {
+    expect(STARTING_INPUTS).toEqual({
+      ...DEFAULT_INPUTS,
+      grossSalary: 140000,
+      filingStatus: 'Single',
+      contrib401k: 24500,
+      hsa: 0,
+      matchRatePct: 50,
+      matchUpToPct: 6,
+      rsuUseSchedule: true,
+      rsuGrant: 10000,
+      rsuVestYears: 3,
+      rsuPattern: 'front',
+      rsuYear: 1,
+      payPeriods: 26,
+    })
+    // front-loaded over three years is 45 / 35 / 20, so year 1 is $4,500
+    expect(rsuVestForYear(STARTING_INPUTS)).toBe(4500)
+  })
+
+  it('Budget: renting in Seattle, a quarter of take-home for housing', () => {
+    expect(STARTING_BUDGET).toEqual({
+      ...DEFAULT_BUDGET,
+      city: 'seattle',
+      mode: 'rent',
+      includeSupplemental: false,
+      housingPct: 0.25,
+      expenses: {
+        utilities: 200,
+        groceries: 400,
+        transport: 700,
+        insurance: 200,
+        debt: 2000,
+        savings: 1600,
+        other: 200,
+      },
+    })
+  })
+
+  it('uses round figures only', () => {
+    expect(STARTING_INPUTS.grossSalary % 5000).toBe(0)
+    expect(STARTING_INPUTS.rsuGrant % 5000).toBe(0)
+    for (const amount of Object.values(STARTING_BUDGET.expenses)) expect(amount % 100).toBe(0)
+  })
+
+  it('is a state the app itself could have produced', () => {
+    // a saved budget with these values loads back unchanged
+    expect(sanitizeBudget(JSON.parse(JSON.stringify(STARTING_BUDGET)))).toEqual(STARTING_BUDGET)
+    // and a share link of these inputs opens on the same inputs
+    expect(decodeInputs(`?${encodeInputs(STARTING_INPUTS, STARTING_TAX_YEAR)}`)).toEqual(
+      STARTING_INPUTS,
+    )
+  })
+
+  it('hands out fresh copies, so nothing a visitor changes can alter it', () => {
+    const inputs = startingInputs()
+    const budget = startingBudget()
+    expect(inputs).toEqual(STARTING_INPUTS)
+    expect(budget).toEqual(STARTING_BUDGET)
+    expect(inputs).not.toBe(STARTING_INPUTS)
+    expect(budget).not.toBe(STARTING_BUDGET)
+    inputs.rsuCustomPcts[0] = 99
+    budget.expenses.debt = 1
+    budget.mortgage.homePrice = 1
+    expect(STARTING_INPUTS.rsuCustomPcts[0]).toBe(25)
+    expect(STARTING_BUDGET.expenses.debt).toBe(2000)
+    expect(STARTING_BUDGET.mortgage.homePrice).toBe(0)
+    expect(startingInputs()).toEqual(STARTING_INPUTS)
+    expect(startingBudget()).toEqual(STARTING_BUDGET)
+  })
+
+  it('leaves the engine baselines where they were', () => {
+    expect(DEFAULT_INPUTS.grossSalary).toBe(180000)
+    expect(DEFAULT_INPUTS.hsa).toBe(4400)
+    expect(DEFAULT_INPUTS.rsuUseSchedule).toBe(false)
+    expect(DEFAULT_BUDGET.city).toBe('nyc')
+    expect(DEFAULT_BUDGET.expenses.debt).toBe(0)
+  })
+})
+
+describe('a first visit opens on the starting scenario (via App)', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    setUrl('')
+  })
+  afterEach(() => setUrl(''))
+
+  it('Calculator tab: year, inputs and options', () => {
+    render(<App />)
+    expect(screen.getByText('2027 Tax Model')).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: '2027' })).toBeChecked()
+    expect(screen.getByRole('tab', { name: 'Calculator' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    )
+    expect(field('Annual gross salary')).toHaveValue('140,000')
+    expect(field('Filing status')).toHaveValue('Single')
+    expect(field('Annual cash bonus')).toHaveValue('')
+    expect(field('401(k) / 403(b)')).toHaveValue('24,500')
+    expect(field('Employer match')).toHaveValue('50')
+    expect(field('Up to (of salary)')).toHaveValue('6')
+    expect(field('HSA contribution')).toHaveValue('')
+    expect(field('Medical premium')).toHaveValue('')
+    expect(field('Itemize deductions')).not.toBeChecked()
+    expect(within(region('Take-home per paycheck')).getByLabelText('Pay frequency')).toHaveValue(
+      '26',
+    )
+  })
+
+  it('Calculator tab: the RSU grant is worked out from a schedule', () => {
+    render(<App />)
+    expect(field('Work RSUs out from a grant')).toBeChecked()
+    expect(field('RSU grant value')).toHaveValue('10,000')
+    expect(field('Vests over')).toHaveValue('3')
+    expect(field('Vesting pattern')).toHaveValue('front')
+    expect(screen.getByRole('radio', { name: 'Year 1' })).toBeChecked()
+    expect(screen.queryByLabelText('RSUs vesting this year')).toBeNull()
+    expect(rowCells('RSUs vesting (value at vest)')).toEqual(['$4,500', '$4,500', '$4,500'])
+  })
+
+  it('Calculator tab: the results are the engine’s for those inputs in 2027', () => {
+    render(<App />)
+    const r = expected()
+    expect(rowCells('Gross salary (pre-tax)')).toEqual(['$140,000', '$140,000', '$140,000'])
+    expect(rowCells('Cash take-home (spendable now)')).toEqual([
+      usd(r.nyc.cashTakeHome),
+      usd(r.seattle.cashTakeHome),
+      usd(r.sfBay.cashTakeHome),
+    ])
+    expect(rowCells('Subtotal taxes')).toEqual([
+      usd(r.nyc.taxes.subtotal),
+      usd(r.seattle.taxes.subtotal),
+      usd(r.sfBay.taxes.subtotal),
+    ])
+    // 50% of the first 6% of $140,000 is $4,200
+    expect(rowCells('Employer 401(k) match (on top of your pay)')).toEqual([
+      '$4,200',
+      '$4,200',
+      '$4,200',
+    ])
+    expect(
+      within(region('Take-home per paycheck'))
+        .getAllByRole('definition')
+        .map((d) => d.textContent),
+    ).toEqual([
+      usd(r.nyc.regularCashTakeHome / 26),
+      usd(r.seattle.regularCashTakeHome / 26),
+      usd(r.sfBay.regularCashTakeHome / 26),
+    ])
+  })
+
+  it('Budget tab: city, housing share and the monthly lines', () => {
+    render(<App />)
+    openBudget()
+    expect(city(/Seattle/)).toBeChecked()
+    expect(city(/New York City/)).not.toBeChecked()
+    expect(
+      within(screen.getByRole('radiogroup', { name: 'Rent or buy' })).getByRole('radio', {
+        name: /Rent/,
+      }),
+    ).toBeChecked()
+    expect(field('Share of take-home for housing')).toHaveValue('25')
+    expect(field('Count bonus and RSUs in the monthly budget')).not.toBeChecked()
+    expect(field('Utilities & internet')).toHaveValue('200')
+    expect(field('Groceries & dining')).toHaveValue('400')
+    expect(field('Transport')).toHaveValue('700')
+    expect(field('Insurance')).toHaveValue('200')
+    expect(field('Debt payments')).toHaveValue('2,000')
+    expect(field('Savings & investing')).toHaveValue('1,600')
+    expect(field('Everything else')).toHaveValue('200')
+    expect(field('Security deposit')).toHaveValue('')
+    expect(field('Movers & travel')).toHaveValue('')
+  })
+
+  it('Budget tab: the month adds up from those lines', () => {
+    render(<App />)
+    openBudget()
+    const month = expected().seattle.regularCashTakeHome / 12
+    const housing = month * 0.25
+    const spending = 200 + 400 + 700 + 200 + 2000 + 200
+    expect(budgetCells('Take-home pay')[0]).toBe(usd(month))
+    expect(budgetCells('Housing (rent or payment)')[0]).toBe(usd(housing))
+    expect(budgetCells('Other spending')[0]).toBe(usd(spending))
+    expect(budgetCells('Savings & investing')[0]).toBe('$1,600')
+    expect(budgetCells('One-time move-in costs')[0]).toBe('$0')
+    const leftover = month - housing - spending - 1600
+    expect(budgetCells('Left over')[0].replace('+', '')).toBe(usd(leftover))
+    expect(leftover).toBeGreaterThan(0)
+  })
+
+  it('the Budget salary slider is centred on the starting salary', () => {
+    render(<App />)
+    openBudget()
+    const slider = screen.getByRole('slider', { name: 'Gross salary' }) as HTMLInputElement
+    expect(slider).toHaveAttribute('aria-valuetext', expect.stringContaining('$140,000'))
+  })
+
+  it('the theme is not part of it: light stays the default', () => {
+    render(<App />)
+    expect(document.documentElement.classList.contains('dark')).toBe(false)
+  })
+})
+
+describe('what still wins over the starting scenario', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    setUrl('')
+  })
+  afterEach(() => setUrl(''))
+
+  it('a budget saved on this device', () => {
+    localStorage.setItem(
+      'thp.budget.v1',
+      JSON.stringify({ ...DEFAULT_BUDGET, city: 'sfBay', housingPct: 0.4 }),
+    )
+    const { result } = renderHook(() => useBudget())
+    expect(result.current[0].city).toBe('sfBay')
+    expect(result.current[0].housingPct).toBe(0.4)
+    // lines that budget never had stay blank; they do not pick up the starting figures
+    expect(result.current[0].expenses).toEqual(DEFAULT_BUDGET.expenses)
+  })
+
+  it('a budget saved before a field existed keeps that field blank', () => {
+    localStorage.setItem('thp.budget.v1', JSON.stringify({ city: 'nyc' }))
+    const { result } = renderHook(() => useBudget())
+    expect(result.current[0]).toEqual({ ...DEFAULT_BUDGET, city: 'nyc' })
+  })
+
+  it.each(['not json', 'null', '42', '"text"'])(
+    'an unreadable saved budget (%j) falls back to the starting one',
+    (bad) => {
+      localStorage.setItem('thp.budget.v1', bad)
+      const { result } = renderHook(() => useBudget())
+      expect(result.current[0]).toEqual(STARTING_BUDGET)
+    },
+  )
+
+  it('the tax year picked last time on this device', () => {
+    localStorage.setItem('thp.taxYear', '2026')
+    expect(renderHook(() => useTaxYear()).result.current[0]).toBe(2026)
+  })
+
+  it('an invalid saved year falls back to 2027', () => {
+    localStorage.setItem('thp.taxYear', '2031')
+    expect(renderHook(() => useTaxYear()).result.current[0]).toBe(2027)
+  })
+
+  it('a share link: its own numbers and year, not the starting ones', () => {
+    setUrl('?y=2026&g=95000&fs=m&k=10000&hsa=3000&b=5000')
+    render(<App />)
+    expect(screen.getByText('2026 Tax Model')).toBeInTheDocument()
+    expect(field('Annual gross salary')).toHaveValue('95,000')
+    expect(field('Filing status')).toHaveValue('Married Filing Jointly')
+    expect(field('401(k) / 403(b)')).toHaveValue('10,000')
+    expect(field('HSA contribution')).toHaveValue('3,000')
+    expect(field('Annual cash bonus')).toHaveValue('5,000')
+  })
+
+  it('a share link made before today opens exactly as it did', () => {
+    // No year, no match, no RSU schedule, no HSA figure in the link: those mean
+    // 2026, no match, a typed RSU amount and the workbook's HSA, as before.
+    setUrl('?g=120000&fs=s&k=7200')
+    render(<App />)
+    expect(screen.getByText('2026 Tax Model')).toBeInTheDocument()
+    expect(field('Annual gross salary')).toHaveValue('120,000')
+    expect(field('401(k) / 403(b)')).toHaveValue('7,200')
+    expect(field('HSA contribution')).toHaveValue('4,400')
+    expect(field('Employer match')).toHaveValue('')
+    expect(field('Up to (of salary)')).toHaveValue('')
+    expect(field('Work RSUs out from a grant')).not.toBeChecked()
+    expect(field('RSUs vesting this year')).toHaveValue('')
+  })
+})

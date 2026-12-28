@@ -2,7 +2,6 @@ import { lazy, Suspense, useMemo, useState } from 'react'
 import { calculate } from './engine/calc'
 import { match401k } from './engine/match'
 import { TAX_YEAR_INFO } from './engine/taxYears'
-import { DEFAULT_INPUTS } from './engine/defaultRates'
 import type { Inputs } from './engine/types'
 import { InputsPanel } from './components/InputsPanel'
 import { ResultsTable } from './components/ResultsTable'
@@ -18,6 +17,7 @@ import { useBudget } from './state/useBudget'
 import { useTheme } from './state/useTheme'
 import { BudgetView } from './components/BudgetView'
 import { decodeInputs } from './lib/shareUrl'
+import { startingInputs } from './state/startingScenario'
 
 // Recharts is heavy; load it on demand so the initial bundle stays small.
 const BreakdownChart = lazy(() =>
@@ -32,10 +32,10 @@ function ChartFallback() {
   )
 }
 
-/** Seed inputs from the URL (shared link) when present, else the defaults. */
+/** Seed inputs from the URL (shared link) when present, else the starting scenario. */
 function initialInputs(): Inputs {
   const fromUrl = decodeInputs(window.location.search)
-  return fromUrl ?? DEFAULT_INPUTS
+  return fromUrl ?? startingInputs()
 }
 
 type View = 'calculator' | 'budget'

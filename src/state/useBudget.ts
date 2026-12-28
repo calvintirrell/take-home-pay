@@ -1,15 +1,21 @@
 import { useCallback, useState } from 'react'
 import { DEFAULT_BUDGET, LOCATION_KEYS, type BudgetInputs } from '../engine/budget'
 import { DEFAULT_MORTGAGE } from '../engine/mortgage'
+import { startingBudget } from './startingScenario'
 
 // The budget tab's choices, remembered on this device so they survive a reload
-// and a switch between tabs.
+// and a switch between tabs. With nothing remembered, the tab opens on the
+// starting scenario.
 const STORAGE_KEY = 'thp.budget.v1'
 
 const num = (value: unknown, fallback: number): number =>
   typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : fallback
 
-/** Rebuild a full, valid BudgetInputs from whatever was stored. */
+/**
+ * Rebuild a full, valid BudgetInputs from whatever was stored. A field the
+ * saved budget does not carry is blank (DEFAULT_BUDGET), not the starting
+ * scenario's figure: the person who saved it never entered one.
+ */
 export function sanitizeBudget(raw: unknown): BudgetInputs {
   const d = DEFAULT_BUDGET
   if (typeof raw !== 'object' || raw === null) return structuredClone(d)
@@ -54,11 +60,14 @@ export function sanitizeBudget(raw: unknown): BudgetInputs {
 function load(): BudgetInputs {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
-    if (raw) return sanitizeBudget(JSON.parse(raw))
+    if (raw) {
+      const saved: unknown = JSON.parse(raw)
+      if (typeof saved === 'object' && saved !== null) return sanitizeBudget(saved)
+    }
   } catch {
     // ignore malformed storage / unavailable localStorage
   }
-  return structuredClone(DEFAULT_BUDGET)
+  return startingBudget()
 }
 
 export function useBudget(): [BudgetInputs, (next: BudgetInputs) => void] {
