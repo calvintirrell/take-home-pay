@@ -172,3 +172,30 @@ describe('Calculator layout: share link, rate tables and notes', () => {
     expect(screen.queryByRole('region', { name: 'Notes and assumptions' })).toBeNull()
   })
 })
+
+describe('Calculator layout: the results table header', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    setUrl('')
+  })
+  afterEach(() => setUrl(''))
+
+  it('keeps each city name on one line, so long row labels wrap instead', () => {
+    // every optional section on, which is when the table is at its tightest
+    setUrl('?g=140000&b=15000&mr=50&mu=6&med=45&it=1&pt=9000')
+    render(<App />)
+    const table = within(region('Results by location')).getByRole('table')
+    const cities = within(table)
+      .getAllByRole('columnheader')
+      .filter((h) => h.textContent !== 'Results by location')
+    expect(cities.map((h) => h.textContent)).toEqual([
+      'New York City',
+      'Seattle (WA)',
+      'SF Bay Area (CA)',
+    ])
+    for (const city of cities) expect(city.className).toMatch(/whitespace-nowrap/)
+    // the row labels are free to wrap
+    const label = within(table).getByText('Employer 401(k) match (on top of your pay)')
+    expect(label.className).not.toMatch(/whitespace-nowrap/)
+  })
+})

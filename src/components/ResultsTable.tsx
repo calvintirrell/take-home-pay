@@ -405,7 +405,9 @@ export function ResultsTable({ results, employerMatch = 0 }: Props) {
                 <th
                   key={c.key}
                   scope="col"
-                  className="px-4 py-3 text-right font-semibold text-slate-900"
+                  // City names stay on one line; when the table is tight it is
+                  // the long row labels on the left that wrap, not the header.
+                  className="whitespace-nowrap px-4 py-3 text-right font-semibold text-slate-900"
                 >
                   {c.label}
                 </th>
