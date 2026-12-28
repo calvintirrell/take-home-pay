@@ -6,6 +6,18 @@
 @theme {
   /* The background of cards, fields and segmented controls. White in light mode. */
   --color-surface: #ffffff;
+
+  /* The page's two font stacks, written out here instead of inherited from
+     Tailwind's defaults. Tailwind changed its default sans stack in a patch
+     release (4.3.2 → 4.3.5); with the stacks stated here, an update to Tailwind
+     cannot change which typeface the page is drawn in. These are the stacks the
+     app has always used: the system's own interface font, then its emoji fonts. */
+  --font-sans:
+    ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+    'Segoe UI Symbol', 'Noto Color Emoji';
+  --font-mono:
+    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New',
+    monospace;
 }
 
 :root {
@@ -13,6 +25,11 @@
   /* Chart series that need a lighter shade on a dark background (see .dark). */
   --chart-cash: #0284c7;
   --chart-neutral: #64748b;
+  /* The chart's axis labels and grid lines. The chart is told to use these
+     variables, so the colours follow the theme whichever way the chart library
+     writes them into the page (as an attribute or as an inline style). */
+  --chart-axis-text: #475569;
+  --chart-grid: #e2e8f0;
 }
 
 html,
@@ -43,6 +60,8 @@ body {
   --color-surface: #1e293b;
   --chart-cash: #0ea5e9;
   --chart-neutral: #94a3b8;
+  --chart-axis-text: #cbd5e1;
+  --chart-grid: #334155;
 
   /* fills and lines */
   --color-slate-50: #0f172a;

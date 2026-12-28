@@ -115,11 +115,13 @@ export function BreakdownChart({ results }: Props) {
       <div className="mt-4 h-72 w-full" aria-hidden="true">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
-            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
-            <XAxis dataKey="name" tick={{ fontSize: 12, fill: '#475569' }} />
+            {/* Colours come from variables in index.css, which the dark theme
+                re-points; a fixed colour here would not follow the theme. */}
+            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--chart-grid)" />
+            <XAxis dataKey="name" tick={{ fontSize: 12, fill: 'var(--chart-axis-text)' }} />
             <YAxis
               tickFormatter={(v: number) => `$${Math.round(v / 1000)}k`}
-              tick={{ fontSize: 12, fill: '#475569' }}
+              tick={{ fontSize: 12, fill: 'var(--chart-axis-text)' }}
               width={48}
             />
             <Tooltip
