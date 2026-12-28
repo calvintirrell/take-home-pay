@@ -218,9 +218,7 @@ describe('Page header: the four controls in a two-by-two grid', () => {
     expect(cells).toHaveLength(4)
     expect(cells[0]).toBe(within(grid()).getByRole('tablist', { name: 'View' }))
     expect(cells[1]).toBe(within(grid()).getByRole('radiogroup', { name: 'Theme' }))
-    expect(cells[2]).toContainElement(
-      within(grid()).getByRole('radiogroup', { name: 'Tax year' }),
-    )
+    expect(cells[2]).toBe(within(grid()).getByRole('radiogroup', { name: 'Tax year' }))
     expect(cells[3]).toContainElement(
       within(grid()).getByRole('button', { name: 'Reset to defaults' }),
     )
@@ -243,17 +241,34 @@ describe('Page header: the four controls in a two-by-two grid', () => {
     expect(region('Results by location')).toBeInTheDocument()
   })
 
-  it('the theme switch has no "Theme" caption; the tax year keeps its caption', () => {
+  it('neither switch has a caption beside it; both are still named for screen readers', () => {
     render(<App />)
     expect(within(header()).queryByText('Theme')).toBeNull()
-    expect(within(header()).getByText('Tax year')).toBeInTheDocument()
-    // still named for screen readers, and still Light / Dark
+    expect(within(header()).queryByText('Tax year')).toBeNull()
     const theme = within(header()).getByRole('radiogroup', { name: 'Theme' })
     expect(
       within(theme)
         .getAllByRole('radio')
         .map((r) => r.textContent),
     ).toEqual(['Light', 'Dark'])
+    const year = within(header()).getByRole('radiogroup', { name: 'Tax year' })
+    expect(
+      within(year)
+        .getAllByRole('radio')
+        .map((r) => r.textContent),
+    ).toEqual(['2026', '2027'])
+  })
+
+  it('every switch fills its cell, so the two in the left column are the same width', () => {
+    render(<App />)
+    const [view, theme, year] = [...grid().children]
+    for (const control of [view, theme, year]) {
+      expect(control.className).toMatch(/(^|\s)flex(\s|$)/)
+      expect(control.className).not.toMatch(/inline-flex/)
+      for (const button of control.querySelectorAll('button')) {
+        expect(button.className).toMatch(/(^|\s)flex-1(\s|$)/)
+      }
+    }
   })
 
   it('the Undo link appears inside the reset cell, not as a fifth cell', () => {

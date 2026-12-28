@@ -222,12 +222,7 @@ export default function App() {
               ))}
             </div>
             <ThemeToggle value={theme} onChange={setTheme} />
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-medium text-slate-500">Tax year</span>
-              <div className="flex-1">
-                <TaxYearToggle value={taxYear} onChange={setTaxYear} />
-              </div>
-            </div>
+            <TaxYearToggle value={taxYear} onChange={setTaxYear} />
             <ResetButton
               atDefaults={atDefaults}
               onReset={resetToDefaults}
