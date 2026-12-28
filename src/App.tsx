@@ -17,7 +17,15 @@ import { useBudget } from './state/useBudget'
 import { useTheme } from './state/useTheme'
 import { BudgetView } from './components/BudgetView'
 import { decodeInputs } from './lib/shareUrl'
-import { startingInputs } from './state/startingScenario'
+import { sameValue } from './lib/sameValue'
+import { ResetButton } from './components/ResetButton'
+import {
+  STARTING_BUDGET,
+  STARTING_INPUTS,
+  STARTING_TAX_YEAR,
+  startingBudget,
+  startingInputs,
+} from './state/startingScenario'
 
 // Recharts is heavy; load it on demand so the initial bundle stays small.
 const BreakdownChart = lazy(() =>
@@ -77,6 +85,25 @@ export default function App() {
   }
   const { rates, setRates, reset, isModified } = useRates(taxYear)
 
+  // "Reset to defaults": both tabs and the tax year go back to the starting
+  // scenario. The theme and any edited rate tables are not part of it.
+  const atDefaults =
+    taxYear === STARTING_TAX_YEAR &&
+    sameValue(inputs, STARTING_INPUTS) &&
+    sameValue(budget, STARTING_BUDGET)
+
+  const resetToDefaults = () => {
+    const fresh = startingInputs()
+    setInputs(fresh)
+    setSalaryAnchor(fresh.grossSalary)
+    setBudget(startingBudget())
+    setTaxYear(STARTING_TAX_YEAR)
+    // A share link's numbers are no longer what is on screen, so take them out
+    // of the address bar; a reload then opens on the defaults too. The tab stays.
+    const { pathname, hash } = window.location
+    window.history.replaceState(null, '', `${pathname}${hash}`)
+  }
+
   const results = useMemo(() => calculate(inputs, rates), [inputs, rates])
   const employerMatch = useMemo(
     () => match401k(inputs, TAX_YEAR_INFO[taxYear].limits).employer,
@@ -100,6 +127,7 @@ export default function App() {
                 <span className="text-xs font-medium text-slate-500">Tax year</span>
                 <TaxYearToggle value={taxYear} onChange={setTaxYear} />
               </div>
+              <ResetButton atDefaults={atDefaults} onReset={resetToDefaults} />
             </div>
           </div>
           <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">

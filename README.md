@@ -22,6 +22,11 @@ renting in Seattle with 25% of take-home for housing and a set of monthly spendi
 are round example figures, kept in one file, `src/state/startingScenario.ts`. A share link, a
 budget saved on the device and the tax year picked last time all take precedence over it.
 
+**Reset to defaults**, in the header beside the theme and tax-year switches, puts both tabs and
+the tax year back to the starting scenario in one click, so a new scenario can be tried from a
+clean slate. It is greyed out while everything already shows the defaults. It leaves the theme
+alone, and edited rate tables too — those have their own reset inside the rate-tables box.
+
 ## Tech stack
 
 - **Vite + React + TypeScript** — static SPA, no backend

@@ -333,3 +333,247 @@ describe('what still wins over the starting scenario', () => {
     expect(field('RSUs vesting this year')).toHaveValue('')
   })
 })
+
+describe('“Reset to defaults” goes back to the starting scenario (via App)', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    setUrl('')
+    document.documentElement.classList.remove('dark')
+  })
+  afterEach(() => {
+    setUrl('')
+    document.documentElement.classList.remove('dark')
+  })
+
+  const reset = () => screen.getByRole('button', { name: 'Reset to defaults' })
+  const type = (label: string, value: string) =>
+    fireEvent.change(field(label), { target: { value } })
+  const openCalculator = () => fireEvent.click(screen.getByRole('tab', { name: 'Calculator' }))
+  const slider = () => screen.getByRole('slider', { name: 'Gross salary' }) as HTMLInputElement
+
+  /** Both tabs show exactly what a first visit shows. */
+  function expectStartingView() {
+    openCalculator()
+    expect(screen.getByText('2027 Tax Model')).toBeInTheDocument()
+    expect(field('Annual gross salary')).toHaveValue('140,000')
+    expect(field('Filing status')).toHaveValue('Single')
+    expect(field('Annual cash bonus')).toHaveValue('')
+    expect(field('401(k) / 403(b)')).toHaveValue('24,500')
+    expect(field('Employer match')).toHaveValue('50')
+    expect(field('Up to (of salary)')).toHaveValue('6')
+    expect(field('HSA contribution')).toHaveValue('')
+    expect(field('Medical premium')).toHaveValue('')
+    expect(field('Itemize deductions')).not.toBeChecked()
+    expect(field('Work RSUs out from a grant')).toBeChecked()
+    expect(field('RSU grant value')).toHaveValue('10,000')
+    expect(field('Vests over')).toHaveValue('3')
+    expect(field('Vesting pattern')).toHaveValue('front')
+    expect(within(region('Take-home per paycheck')).getByLabelText('Pay frequency')).toHaveValue(
+      '26',
+    )
+    const r = expected()
+    expect(rowCells('Cash take-home (spendable now)')).toEqual([
+      usd(r.nyc.cashTakeHome),
+      usd(r.seattle.cashTakeHome),
+      usd(r.sfBay.cashTakeHome),
+    ])
+    openBudget()
+    expect(city(/Seattle/)).toBeChecked()
+    expect(field('Share of take-home for housing')).toHaveValue('25')
+    expect(field('Count bonus and RSUs in the monthly budget')).not.toBeChecked()
+    expect(field('Debt payments')).toHaveValue('2,000')
+    expect(field('Savings & investing')).toHaveValue('1,600')
+    expect(field('Security deposit')).toHaveValue('')
+    expect(slider()).toHaveAttribute('aria-valuetext', '$140,000 (as entered)')
+    expect(screen.queryByRole('region', { name: 'Buying a home' })).toBeNull()
+    expect(reset()).toBeDisabled()
+  }
+
+  it('is in the header, on both tabs, and has nothing to do on a first visit', () => {
+    render(<App />)
+    expect(within(screen.getByRole('banner')).getByRole('button', { name: 'Reset to defaults' }))
+      .toBeDisabled()
+    openBudget()
+    expect(reset()).toBeDisabled()
+  })
+
+  it('wakes up when a Calculator number changes and puts it back', () => {
+    render(<App />)
+    type('Annual gross salary', '210000')
+    expect(reset()).toBeEnabled()
+    expect(rowCells('Gross salary (pre-tax)')).toEqual(['$210,000', '$210,000', '$210,000'])
+    fireEvent.click(reset())
+    expectStartingView()
+  })
+
+  it('goes quiet again if the number is typed back by hand', () => {
+    render(<App />)
+    type('Annual gross salary', '210000')
+    expect(reset()).toBeEnabled()
+    type('Annual gross salary', '140000')
+    expect(reset()).toBeDisabled()
+  })
+
+  it('puts back a heavily changed Calculator tab', () => {
+    render(<App />)
+    type('Annual gross salary', '95000')
+    fireEvent.change(field('Filing status'), { target: { value: 'Married Filing Jointly' } })
+    type('Annual cash bonus', '12000')
+    fireEvent.click(field('Work RSUs out from a grant')) // off: the typed field comes back
+    type('RSUs vesting this year', '7000')
+    type('401(k) / 403(b)', '5000')
+    type('Employer match', '100')
+    type('Up to (of salary)', '4')
+    type('HSA contribution', '3000')
+    type('Medical premium', '80')
+    fireEvent.change(within(region('Take-home per paycheck')).getByLabelText('Pay frequency'), {
+      target: { value: '12' },
+    })
+    fireEvent.click(field('Itemize deductions'))
+    type('Property tax', '9000')
+    expect(reset()).toBeEnabled()
+    fireEvent.click(reset())
+    expectStartingView()
+    // the fields that only show while itemizing is on are gone again
+    openCalculator()
+    expect(screen.queryByLabelText('Property tax')).toBeNull()
+  })
+
+  it('puts back a custom RSU schedule', () => {
+    render(<App />)
+    type('RSU grant value', '90000')
+    fireEvent.change(field('Vests over'), { target: { value: '5' } })
+    fireEvent.change(field('Year 1 percent'), { target: { value: '70' } }) // switches to Custom
+    fireEvent.click(screen.getByRole('radio', { name: 'Year 4' }))
+    expect(field('Vesting pattern')).toHaveValue('custom')
+    fireEvent.click(reset())
+    expectStartingView()
+    openCalculator()
+    expect(screen.getByRole('radio', { name: 'Year 1' })).toBeChecked()
+    expect(rowCells('RSUs vesting (value at vest)')).toEqual(['$4,500', '$4,500', '$4,500'])
+  })
+
+  it('puts back the Budget tab, including buy mode, from the Budget tab', () => {
+    render(<App />)
+    openBudget()
+    expect(reset()).toBeDisabled()
+    fireEvent.click(city(/New York City/))
+    expect(reset()).toBeEnabled()
+    fireEvent.change(field('Share of take-home for housing'), { target: { value: '40' } })
+    fireEvent.click(field('Count bonus and RSUs in the monthly budget'))
+    type('Debt payments', '0')
+    type('Savings & investing', '900')
+    type('Security deposit', '3500')
+    fireEvent.click(
+      within(screen.getByRole('radiogroup', { name: 'Rent or buy' })).getByRole('radio', {
+        name: /Buy/,
+      }),
+    )
+    type('Home price', '650000')
+    fireEvent.click(reset())
+    // still on the Budget tab
+    expect(screen.getByRole('tab', { name: 'Budget' })).toHaveAttribute('aria-selected', 'true')
+    expect(window.location.hash).toBe('#budget')
+    expectStartingView()
+    expect(JSON.parse(localStorage.getItem('thp.budget.v1')!)).toEqual(STARTING_BUDGET)
+  })
+
+  it('puts the Budget salary slider back and re-centres it', () => {
+    render(<App />)
+    type('Annual gross salary', '200000')
+    openBudget()
+    fireEvent.change(slider(), { target: { value: '10000' } }) // two steps up from the middle
+    expect(slider()).toHaveAttribute('aria-valuetext', '$210,000 (+$10,000)')
+    fireEvent.click(reset())
+    expect(slider()).toHaveAttribute('aria-valuetext', '$140,000 (as entered)')
+    expect(slider()).toHaveValue('0')
+    expectStartingView()
+  })
+
+  it('puts the tax year back to 2027 and remembers that', () => {
+    render(<App />)
+    fireEvent.click(screen.getByRole('radio', { name: '2026' }))
+    expect(screen.getByText('2026 Tax Model')).toBeInTheDocument()
+    expect(localStorage.getItem('thp.taxYear')).toBe('2026')
+    expect(reset()).toBeEnabled()
+    fireEvent.click(reset())
+    expect(screen.getByText('2027 Tax Model')).toBeInTheDocument()
+    expect(localStorage.getItem('thp.taxYear')).toBe('2027')
+    expectStartingView()
+  })
+
+  it('from a share link: back to the defaults, and the link’s numbers leave the address bar', () => {
+    setUrl('?y=2026&g=95000&fs=m&k=10000&hsa=3000&b=5000#budget')
+    render(<App />)
+    expect(reset()).toBeEnabled()
+    fireEvent.click(reset())
+    expect(window.location.search).toBe('')
+    expect(window.location.hash).toBe('#budget')
+    expect(window.location.pathname).toBe('/take-home-pay/')
+    expectStartingView()
+  })
+
+  it('from a budget and a year saved on an earlier visit: back to the defaults', () => {
+    localStorage.setItem('thp.taxYear', '2026')
+    localStorage.setItem(
+      'thp.budget.v1',
+      JSON.stringify({ ...DEFAULT_BUDGET, city: 'sfBay', housingPct: 0.4 }),
+    )
+    render(<App />)
+    expect(reset()).toBeEnabled()
+    fireEvent.click(reset())
+    expectStartingView()
+  })
+
+  it('leaves the theme alone', () => {
+    render(<App />)
+    fireEvent.click(screen.getByRole('radio', { name: 'Dark' }))
+    expect(document.documentElement.classList.contains('dark')).toBe(true)
+    // a theme change alone is not a change to the numbers
+    expect(reset()).toBeDisabled()
+    type('Annual gross salary', '99000')
+    fireEvent.click(reset())
+    expect(document.documentElement.classList.contains('dark')).toBe(true)
+    expect(localStorage.getItem('thp.theme')).toBe('dark')
+    expect(screen.getByRole('radio', { name: 'Dark' })).toBeChecked()
+  })
+
+  it('leaves edited rate tables alone: they have their own reset', () => {
+    render(<App />)
+    document.querySelectorAll('details').forEach((d) => (d.open = true))
+    const rate = field('Federal income tax bracket 4 rate')
+    fireEvent.change(rate, { target: { value: '30' } })
+    fireEvent.blur(rate)
+    expect(screen.getByText('edited')).toBeInTheDocument()
+    // an edited rate table alone is not a change the header button undoes
+    expect(reset()).toBeDisabled()
+    type('Annual gross salary', '99000')
+    fireEvent.click(reset())
+    expect(screen.getByText('edited')).toBeInTheDocument()
+    expect(field('Federal income tax bracket 4 rate')).toHaveValue('30')
+    expect(screen.getByRole('button', { name: 'Reset to 2027 defaults' })).toBeEnabled()
+  })
+
+  it('can be used again and again', () => {
+    render(<App />)
+    for (const salary of ['90000', '250000', '175000']) {
+      type('Annual gross salary', salary)
+      expect(reset()).toBeEnabled()
+      fireEvent.click(reset())
+      expect(field('Annual gross salary')).toHaveValue('140,000')
+      expect(reset()).toBeDisabled()
+    }
+  })
+
+  it('a reload after a reset opens on the defaults', () => {
+    setUrl('?y=2026&g=95000&fs=m&k=10000')
+    const first = render(<App />)
+    openBudget()
+    fireEvent.click(city(/SF Bay Area/))
+    fireEvent.click(reset())
+    first.unmount()
+
+    render(<App />) // same address bar and same saved state as after the reset
+    expectStartingView()
+  })
+})
