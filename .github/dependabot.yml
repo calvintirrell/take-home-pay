@@ -17,12 +17,6 @@ updates:
         update-types:
           - minor
           - patch
-    ignore:
-      # Node's type definitions follow the Node version the build runs on (22),
-      # so a new major of the types is not an update to take on its own.
-      - dependency-name: '@types/node'
-        update-types:
-          - version-update:semver-major
 
   # The GitHub actions in .github/workflows, which are pinned to exact commits:
   # this is what moves those pins forward.
