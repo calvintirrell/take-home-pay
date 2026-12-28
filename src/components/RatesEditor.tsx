@@ -178,7 +178,7 @@ export function RatesEditor({ taxYear, rates, onChange, onReset, isModified }: P
   return (
     <section
       aria-label="Rate tables"
-      className="rounded-xl border border-slate-200 bg-surface shadow-sm"
+      className="@container rounded-xl border border-slate-200 bg-surface shadow-sm"
     >
       <details>
         <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4">
@@ -203,7 +203,7 @@ export function RatesEditor({ taxYear, rates, onChange, onReset, isModified }: P
                 e.preventDefault()
                 onReset()
               }}
-              className="rounded-md border border-slate-300 px-3 py-1 text-xs font-medium text-slate-700 enabled:hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+              className="rounded-md border border-slate-300 px-3 py-1 text-xs font-medium text-slate-700 enabled:hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 @md:whitespace-nowrap"
             >
               Reset to {taxYear} defaults
             </button>
@@ -211,8 +211,10 @@ export function RatesEditor({ taxYear, rates, onChange, onReset, isModified }: P
         </summary>
 
         <div className="space-y-8 border-t border-slate-100 px-5 py-6">
-          {/* Bracket tables */}
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          {/* Bracket tables: two side by side when this box is wide enough for
+              them (it is about 720 px in the right column at desktop width),
+              one per row when it is not. Sized by the box, not the screen. */}
+          <div className="grid grid-cols-1 gap-6 @2xl:grid-cols-2">
             {BRACKET_TABLES.map(({ key, title }) => (
               <div key={key}>
                 <h4 className="mb-2 text-sm font-semibold text-slate-800">{title}</h4>
@@ -268,7 +270,7 @@ export function RatesEditor({ taxYear, rates, onChange, onReset, isModified }: P
           {/* Parameters */}
           <div>
             <h4 className="mb-3 text-sm font-semibold text-slate-800">Parameters</h4>
-            <div className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-x-6 gap-y-3 @2xl:grid-cols-2">
               {PAIR_PARAMS.map(({ key, label, kind }) => (
                 <div key={key} className="flex items-center justify-between gap-2">
                   <span className="text-xs text-slate-600">{label}</span>

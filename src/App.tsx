@@ -165,7 +165,10 @@ export default function App() {
               />
             </div>
             <main className="mt-6 grid grid-cols-1 items-start gap-6 lg:grid-cols-[360px_1fr]">
-              <div className="space-y-6 lg:sticky lg:top-6">
+              {/* Not sticky: this column is taller than a screen, and beside a
+                  longer right column a pinned copy would keep its lower fields
+                  out of reach. */}
+              <div className="space-y-6">
                 <InputsPanel
                   inputs={inputs}
                   onChange={setCalculatorInputs}
@@ -177,20 +180,19 @@ export default function App() {
                 <Suspense fallback={<ChartFallback />}>
                   <BreakdownChart results={results} />
                 </Suspense>
+                {/* Share link, rate tables and notes sit under the chart, in the
+                    right column only. */}
+                <ShareBar inputs={inputs} taxYear={taxYear} />
+                <RatesEditor
+                  taxYear={taxYear}
+                  rates={rates}
+                  onChange={setRates}
+                  onReset={reset}
+                  isModified={isModified}
+                />
+                <NotesPanel taxYear={taxYear} />
               </div>
             </main>
-
-            <div className="mt-6 space-y-6">
-              <ShareBar inputs={inputs} taxYear={taxYear} />
-              <RatesEditor
-                taxYear={taxYear}
-                rates={rates}
-                onChange={setRates}
-                onReset={reset}
-                isModified={isModified}
-              />
-              <NotesPanel taxYear={taxYear} />
-            </div>
           </>
         )}
 

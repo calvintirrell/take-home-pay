@@ -92,3 +92,83 @@ describe('Calculator layout: the per-paycheck bar', () => {
     expect(bar()).toBeInTheDocument()
   })
 })
+
+describe('Calculator layout: share link, rate tables and notes', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    setUrl('')
+  })
+  afterEach(() => setUrl(''))
+
+  const columns = () => screen.getByRole('main')
+  const leftColumn = () => columns().children[0] as HTMLElement
+  const rightColumn = () => columns().children[1] as HTMLElement
+  const shareBox = () =>
+    screen.getByRole('button', { name: 'Copy shareable link' }).parentElement as HTMLElement
+  const boxes = () => [shareBox(), region('Rate tables'), region('Notes and assumptions')]
+
+  it('the page has two columns: inputs on the left, everything else on the right', () => {
+    render(<App />)
+    expect(columns().children).toHaveLength(2)
+    expect(leftColumn()).toContainElement(region('Inputs'))
+    expect(rightColumn()).toContainElement(region('Results by location'))
+    expect(rightColumn()).not.toContainElement(region('Inputs'))
+  })
+
+  it('all three sit in the right column only', () => {
+    render(<App />)
+    for (const box of boxes()) {
+      expect(rightColumn()).toContainElement(box)
+      expect(leftColumn()).not.toContainElement(box)
+      // directly in the column's stack, so each takes the column's width
+      expect(box.parentElement).toBe(rightColumn())
+    }
+  })
+
+  it('they come after the results and the chart, in the order share, rates, notes', async () => {
+    render(<App />)
+    await screen.findByText('Where your money goes', {}, { timeout: 5000 }) // lazy chart
+    const order = [
+      region('Results by location'),
+      region('Breakdown chart'),
+      shareBox(),
+      region('Rate tables'),
+      region('Notes and assumptions'),
+    ]
+    for (let i = 0; i < order.length - 1; i++) {
+      expect(isBefore(order[i], order[i + 1])).toBe(true)
+    }
+    expect(rightColumn().lastElementChild).toBe(region('Notes and assumptions'))
+  })
+
+  it('nothing is left in a full-width block between the columns and the footer', () => {
+    render(<App />)
+    expect(columns().nextElementSibling).toBe(screen.getByRole('contentinfo'))
+  })
+
+  it('the left column is not pinned while the page scrolls', () => {
+    render(<App />)
+    expect(leftColumn().className).not.toMatch(/sticky/)
+  })
+
+  it('the rate tables lay themselves out by their own width, not the screen width', () => {
+    render(<App />)
+    const rates = region('Rate tables')
+    expect(rates.className).toMatch(/@container/)
+    document.querySelectorAll('details').forEach((d) => (d.open = true))
+    const grids = [...rates.querySelectorAll('.grid')]
+    expect(grids).toHaveLength(2) // bracket tables, parameters
+    for (const grid of grids) {
+      expect(grid.className).toMatch(/@2xl:grid-cols-2/)
+      expect(grid.className).not.toMatch(/(^|\s)(sm|md|lg|xl):grid-cols/)
+    }
+  })
+
+  it('they are on the Calculator tab only', () => {
+    render(<App />)
+    fireEvent.click(screen.getByRole('tab', { name: 'Budget' }))
+    expect(screen.queryByRole('button', { name: 'Copy shareable link' })).toBeNull()
+    expect(screen.queryByRole('region', { name: 'Rate tables' })).toBeNull()
+    expect(screen.queryByRole('region', { name: 'Notes and assumptions' })).toBeNull()
+  })
+})
