@@ -2,14 +2,16 @@ import { useCallback, useState } from 'react'
 import { DEFAULT_BUDGET, LOCATION_KEYS, type BudgetInputs } from '../engine/budget'
 import { DEFAULT_MORTGAGE } from '../engine/mortgage'
 import { startingBudget } from './startingScenario'
+import { MAX_PERCENT, MAX_TERM_YEARS, boundedNumber } from '../lib/limits'
 
 // The budget tab's choices, remembered on this device so they survive a reload
 // and a switch between tabs. With nothing remembered, the tab opens on the
 // starting scenario.
 const STORAGE_KEY = 'thp.budget.v1'
 
-const num = (value: unknown, fallback: number): number =>
-  typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : fallback
+// Storage is shared with every other page on this host, so what comes back
+// from it is checked as carefully as a link: finite, non-negative, bounded.
+const num = boundedNumber
 
 /**
  * Rebuild a full, valid BudgetInputs from whatever was stored. A field the
@@ -30,12 +32,12 @@ export function sanitizeBudget(raw: unknown): BudgetInputs {
     mortgage: {
       homePrice: num(mortgage.homePrice, m.homePrice),
       downPaymentPct: Math.min(1, num(mortgage.downPaymentPct, m.downPaymentPct)),
-      ratePct: num(mortgage.ratePct, m.ratePct),
-      termYears: num(mortgage.termYears, m.termYears) || m.termYears,
-      propertyTaxRatePct: num(mortgage.propertyTaxRatePct, m.propertyTaxRatePct),
+      ratePct: num(mortgage.ratePct, m.ratePct, MAX_PERCENT),
+      termYears: num(mortgage.termYears, m.termYears, MAX_TERM_YEARS) || m.termYears,
+      propertyTaxRatePct: num(mortgage.propertyTaxRatePct, m.propertyTaxRatePct, MAX_PERCENT),
       insuranceAnnual: num(mortgage.insuranceAnnual, m.insuranceAnnual),
       hoaMonthly: num(mortgage.hoaMonthly, m.hoaMonthly),
-      pmiRatePct: num(mortgage.pmiRatePct, m.pmiRatePct),
+      pmiRatePct: num(mortgage.pmiRatePct, m.pmiRatePct, MAX_PERCENT),
     },
     includeSupplemental: v.includeSupplemental === true,
     housingPct: Math.min(1, num(v.housingPct, d.housingPct)),

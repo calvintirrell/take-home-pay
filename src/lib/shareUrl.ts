@@ -2,6 +2,7 @@ import type { Inputs } from '../engine/types'
 import { DEFAULT_INPUTS } from '../engine/defaultRates'
 import { DEFAULT_TAX_YEAR, isTaxYear, type TaxYear } from '../engine/taxYears'
 import { isPayPeriods } from '../engine/payPeriods'
+import { MAX_AMOUNT } from './limits'
 import {
   isRsuPattern,
   normalizeRsuPercents,
@@ -121,7 +122,8 @@ export function decodeInputs(search: string): Inputs | null {
     const raw = p.get(SHORT[key])
     if (raw === null) return fallback
     const n = Number(raw)
-    return Number.isFinite(n) && n >= 0 ? n : fallback
+    // A link is someone else's text: keep every number finite and bounded.
+    return Number.isFinite(n) && n >= 0 ? Math.min(n, MAX_AMOUNT) : fallback
   }
 
   // Only the four real pay schedules are accepted; anything else means the default.

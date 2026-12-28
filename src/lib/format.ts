@@ -1,3 +1,5 @@
+import { MAX_AMOUNT } from './limits'
+
 // Display formatting helpers. Pure presentation — the engine works in exact
 // numbers; rounding happens only here, at render time.
 
@@ -25,9 +27,12 @@ export function usdOrDash(value: number, fractionDigits = 0): string {
   return value === 0 ? '—' : usd(value, fractionDigits)
 }
 
-/** Parse user input into a non-negative number, tolerating $, commas, spaces. */
+/**
+ * Parse user input into a non-negative number, tolerating $, commas, spaces.
+ * Capped at MAX_AMOUNT so a slip of the keyboard cannot overflow the sums.
+ */
 export function sanitizeAmount(raw: string): number {
   if (raw.trim() === '') return 0
   const n = Number(raw.replace(/[^0-9.]/g, ''))
-  return Number.isFinite(n) && n >= 0 ? n : 0
+  return Number.isFinite(n) && n >= 0 ? Math.min(n, MAX_AMOUNT) : 0
 }
