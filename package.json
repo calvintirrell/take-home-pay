@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "format": "prettier --write \"src/**/*.{ts,tsx,css}\""
+    "format": "prettier --write \"src/**/*.{ts,tsx,css}\"",
+    "check:browsers": "npm run build && cp tools/browser-check.html dist/check.html && vite preview"
   },
   "dependencies": {
     "react": "^19.3.1",

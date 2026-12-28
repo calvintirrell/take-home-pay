@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>take-home-pay browser check</title>
+    <style>
+      body { font: 15px/1.5 ui-monospace, Menlo, monospace; margin: 16px; background: #fff; color: #111; }
+      iframe { position: fixed; right: 0; bottom: 0; border: 1px solid #999; opacity: 0.35; }
+      .fail { color: #b00020; font-weight: bold; }
+      h1 { font-size: 18px; }
+    </style>
+  </head>
+  <body>
+    <h1 id="title">running…</h1>
+    <pre id="out"></pre>
+    <script>
+      // A browser check for the built app. Not part of the site: it is copied
+      // next to a local production build and opened by hand in each browser to
+      // be tested (first done for Safari, which the automated tools cannot
+      // drive). It loads the built app in frames on the same origin, at four
+      // widths in light and dark, clicks through the main functions, and lists
+      // what it saw as PASS / FAIL lines.
+      //
+      //   npm run check:browsers        (builds, copies this file, serves it)
+      //   then open  http://localhost:4173/take-home-pay/check.html
+      //
+      // Keep the browser tab visible and in front while it runs (about 90
+      // seconds). A hidden tab stops drawing frames, so the chart's bars never
+      // animate in and the page reports "chart drawn | 0 bars" at whichever
+      // widths were checked while it was hidden. That is the test being starved,
+      // not the app failing (seen on 2026-12-28 in an automated Chrome tab that
+      // went hidden about 20 seconds after it was last touched). Run one copy at a
+      // time per browser; two at once share saved data and trip each other up.
+      // It clears the app's saved data for localhost when it starts and ends.
+      //
+      // Add ?report=http://127.0.0.1:PORT to have each line sent to a local
+      // listener as well, for reading the results without looking at the page.
+      const P = '/take-home-pay/'
+      const REPORT = new URLSearchParams(location.search).get('report')
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms))
+      const lines = []
+      let fails = 0
+      const ok = (name, pass, detail = '') => {
+        if (!pass) fails++
+        lines.push((pass ? 'PASS ' : 'FAIL ') + name + (detail ? ' | ' + detail : ''))
+        if (REPORT) try { navigator.sendBeacon(REPORT + '/line', browser + ' ' + lines[lines.length - 1]) } catch (e) {}
+        document.getElementById('out').textContent = lines.join('\n')
+      }
+      const browser = /Chrome\//.test(navigator.userAgent)
+        ? 'Chrome ' + navigator.userAgent.match(/Chrome\/([\d.]+)/)[1]
+        : 'Safari ' + (navigator.userAgent.match(/Version\/([\d.]+)/) || [, '?'])[1]
+
+      async function frame(width, url, settle = 2600) {
+        document.querySelectorAll('iframe').forEach((f) => f.remove())
+        const f = document.createElement('iframe')
+        f.style.width = width + 'px'
+        f.style.height = '900px'
+        f.src = P + url
+        document.body.appendChild(f)
+        await new Promise((r) => f.addEventListener('load', r, { once: true }))
+        await wait(settle)
+        return { f, d: f.contentDocument, w: f.contentWindow }
+      }
+      const setValue = (w, el, value, type = 'input') => {
+        const proto = el.tagName === 'SELECT' ? w.HTMLSelectElement.prototype : w.HTMLInputElement.prototype
+        Object.getOwnPropertyDescriptor(proto, 'value').set.call(el, value)
+        el.dispatchEvent(new w.Event(type, { bubbles: true }))
+      }
+      const byText = (d, sel, text) => [...d.querySelectorAll(sel)].find((e) => e.textContent.trim() === text)
+      const sec = (d, name) => d.querySelector(`section[aria-label="${name}"]`)
+      const figures = (d) => [...sec(d, 'Take-home per paycheck').querySelectorAll('dd')].map((e) => e.textContent)
+      const clearSaved = () => Object.keys(localStorage).filter((k) => k.startsWith('thp.')).forEach((k) => localStorage.removeItem(k))
+
+      if (REPORT) try { navigator.sendBeacon(REPORT + '/line', browser + ' started, visibility ' + document.visibilityState) } catch (e) {}
+      async function layout() {
+        for (const width of [1300, 1030, 664, 394]) {
+          for (const dark of [false, true]) {
+            clearSaved()
+            localStorage.setItem('thp.theme', dark ? 'dark' : 'light')
+            const tag = `${width}px ${dark ? 'dark' : 'light'}`
+            // Calculator, every optional section showing
+            let { d, w } = await frame(
+              width,
+              '#?y=2027&g=140000&b=15000&rsg=10000&rsn=3&rsy=1&k=24500&hsa=0&mr=50&mu=6&pp=26&med=45&den=9.5&vis=3.5&mi=12000&pt=9000&ch=2000&fs=s&it=1&rsm=1&rst=f',
+            )
+            d.querySelectorAll('details').forEach((x) => (x.open = true))
+            await wait(300)
+            const html = d.documentElement
+            ok(`${tag} calc: no sideways overflow`, html.scrollWidth <= w.innerWidth, `${html.scrollWidth} vs ${w.innerWidth}`)
+            const clipped = [...d.querySelectorAll('input')].filter((i) => i.scrollWidth > i.clientWidth + 1)
+            ok(`${tag} calc: no number field cut off`, clipped.length === 0, clipped.slice(0, 3).map((i) => i.getAttribute('aria-label') || i.id).join(', '))
+            ok(`${tag} calc: theme applied`, html.classList.contains('dark') === dark)
+            const main = d.querySelector('main')
+            const [l, r] = [...main.children].map((c) => c.getBoundingClientRect())
+            const twoCols = Math.abs(l.top - r.top) < 2 && r.left > l.right - 1
+            ok(`${tag} calc: ${width >= 1024 ? 'two columns' : 'one column'}`, width >= 1024 ? twoCols : !twoCols)
+            const dds = [...sec(d, 'Take-home per paycheck').querySelectorAll('dd')].map((e) => e.getBoundingClientRect())
+            const sideBySide = Math.abs(dds[0].top - dds[2].top) < 2
+            ok(`${tag} calc: paycheck bar ${width >= 640 ? 'cities side by side' : 'cities stacked'}`, width >= 640 ? sideBySide : !sideBySide)
+            if (width >= 768) {
+              const heads = [...sec(d, 'Results by location').querySelectorAll('thead th')].map((h) => h.offsetHeight)
+              ok(`${tag} calc: results header on one line`, Math.max(...heads) < 50, heads.join(','))
+            }
+            const bars = [...sec(d, 'Breakdown chart').querySelectorAll('svg path, svg rect')].filter((b) => { const r = b.getBoundingClientRect(); return r.width >= 30 && r.width <= 120 && r.height > 2 })
+            ok(`${tag} calc: chart drawn`, bars.length >= 9, bars.length + ' bars')
+            const tick = sec(d, 'Breakdown chart').querySelector('svg text')
+            const tickFill = tick ? w.getComputedStyle(tick).fill : 'none'
+            ok(`${tag} calc: chart axis text colour`, tickFill === (dark ? 'rgb(203, 213, 225)' : 'rgb(71, 85, 105)'), tickFill)
+            const card = w.getComputedStyle(sec(d, 'Inputs')).backgroundColor
+            ok(`${tag} calc: card background`, card === (dark ? 'rgb(30, 41, 59)' : 'rgb(255, 255, 255)'), card)
+            const font = w.getComputedStyle(d.body).fontFamily
+            ok(`${tag} calc: font stack`, /^ui-sans-serif/.test(font), font.slice(0, 40))
+            const rates = sec(d, 'Rate tables')
+            const inRight = main.children[1].contains(rates) && main.children[1].contains(sec(d, 'Notes and assumptions'))
+            ok(`${tag} calc: rate tables and notes in the right column`, inRight)
+            // Budget
+            ;({ d, w } = await frame(width, '#budget?y=2027&g=140000&b=15000&fs=s&k=24500'))
+            ok(`${tag} budget: no sideways overflow`, d.documentElement.scrollWidth <= w.innerWidth, `${d.documentElement.scrollWidth} vs ${w.innerWidth}`)
+            ok(`${tag} budget: all sections present`, ['Salary', 'City', 'Housing budget', 'Budget by period', 'Where a month goes', 'Monthly spending'].every((n) => sec(d, n)))
+            const table = sec(d, 'Budget by period')
+            ok(`${tag} budget: table fits`, table.scrollWidth <= table.clientWidth + 1, `${table.scrollWidth} vs ${table.clientWidth}`)
+          }
+        }
+      }
+
+      async function behaviour() {
+        clearSaved()
+        let { f, d, w } = await frame(1300, '')
+        const btn = (n) => byText(d, 'button', n)
+        const radio = (n) => byText(d, '[role=radio]', n)
+        const tab = (n) => byText(d, '[role=tab]', n)
+        const salary = () => sec(d, 'Inputs').querySelector('input')
+        ok('opens on the starting scenario', d.querySelector('header p').textContent === '2027 Tax Model' && salary().value === '140,000', figures(d).join(' '))
+        ok('money is formatted', /^\$\d,\d{3}$/.test(figures(d)[0]), figures(d)[0])
+        ok('reset is greyed out at first', btn('Reset to defaults').disabled)
+        const before = figures(d).join(' ')
+        setValue(w, salary(), '200000')
+        await wait(250)
+        ok('typing a salary recalculates', figures(d).join(' ') !== before && sec(d, 'Results by location').textContent.includes('$200,000'), figures(d).join(' '))
+        setValue(w, d.querySelector('select[aria-label="Pay frequency"]'), '12', 'change')
+        await wait(200)
+        ok('pay frequency drives the premiums line', d.getElementById('premium-schedule').textContent.startsWith('Paid monthly (12 paychecks a year)'))
+        btn('Tax detail').click()
+        await wait(900)
+        ok('chart switches to tax detail', sec(d, 'Breakdown chart').textContent.includes('Tax breakdown'))
+        radio('2026').click()
+        await wait(200)
+        ok('tax year switch', d.querySelector('header p').textContent === '2026 Tax Model' && localStorage.getItem('thp.taxYear') === '2026')
+        radio('Dark').click()
+        await wait(250)
+        ok('dark theme switch is applied and remembered', d.documentElement.classList.contains('dark') && localStorage.getItem('thp.theme') === 'dark')
+        radio('Light').click()
+        let copied = ''
+        if (w.navigator.clipboard) {
+          const orig = w.navigator.clipboard.writeText
+          w.navigator.clipboard.writeText = async (t) => { copied = t }
+          btn('Copy shareable link').click()
+          await wait(300)
+          w.navigator.clipboard.writeText = orig
+          const u = new URL(copied || 'http://x/')
+          ok('copied link keeps numbers after the #', u.search === '' && /^#\?y=2026&g=200000&/.test(u.hash), u.hash.slice(0, 24))
+        } else ok('copied link keeps numbers after the #', false, 'no clipboard API in this frame')
+        tab('Budget').click()
+        await wait(350)
+        const city = () => d.querySelector('[aria-label="City to budget for"] [aria-checked=true]').textContent.slice(0, 12)
+        ok('Budget tab opens', !!sec(d, 'Budget by period') && w.location.hash === '#budget', city())
+        d.querySelectorAll('[aria-label="City to budget for"] [role=radio]')[0].click()
+        await wait(200)
+        ok('picking a city', city().startsWith('New York'))
+        ok('budget choice is saved on the device', (localStorage.getItem('thp.budget.v1') || '').includes('"city":"nyc"'))
+        const slider = () => d.getElementById('salarySlider')
+        setValue(w, slider(), '10000')
+        await wait(200)
+        ok('salary slider', slider().getAttribute('aria-valuetext') === '$210,000 (+$10,000)', slider().getAttribute('aria-valuetext'))
+        btn('Reset to defaults').click()
+        await wait(300)
+        ok('reset to defaults', slider().getAttribute('aria-valuetext') === '$140,000 (as entered)' && d.querySelector('header p').textContent === '2027 Tax Model' && city().startsWith('Seattle') && btn('Reset to defaults').disabled)
+        ok('undo is offered', !!btn('Undo'))
+        btn('Undo').click()
+        await wait(300)
+        ok('undo brings the scenario back', slider().getAttribute('aria-valuetext') === '$210,000 (+$10,000)' && d.querySelector('header p').textContent === '2026 Tax Model' && city().startsWith('New York'))
+        // editing and resetting a rate table
+        btn('Reset to defaults').click()
+        await wait(200)
+        tab('Calculator').click()
+        await wait(300)
+        d.querySelectorAll('details').forEach((x) => (x.open = true))
+        const rate = d.querySelector('input[aria-label="Federal income tax bracket 2 rate"]')
+        const fedBefore = figures(d).join(' ')
+        rate.focus()
+        setValue(w, rate, '20')
+        rate.dispatchEvent(new w.FocusEvent('focusout', { bubbles: true }))
+        rate.blur()
+        await wait(350)
+        const edited = sec(d, 'Rate tables').textContent.includes('edited')
+        ok('editing a rate table recalculates', edited && figures(d).join(' ') !== fedBefore, figures(d).join(' '))
+        sec(d, 'Rate tables').querySelector('button').click()
+        await wait(300)
+        ok('rate tables reset', !sec(d, 'Rate tables').textContent.includes('edited') && figures(d).join(' ') === fedBefore)
+
+        // share links, new and old form
+        clearSaved()
+        ;({ f, d, w } = await frame(1300, '#budget?y=2027&g=95000&fs=s&k=10000'))
+        ok('new share link opens on its numbers and tab', (d.body.textContent.match(/Based on a \$95,000 salary, Single, 2027/) || []).length === 1)
+        w.location.hash = '#?y=2026&g=91000&fs=m'
+        await wait(2500)
+        d = f.contentDocument
+        ok('a link pasted over an open page reloads onto its numbers', sec(d, 'Inputs').querySelector('input').value === '91,000' && d.querySelector('header p').textContent === '2026 Tax Model')
+        ;({ f, d, w } = await frame(1300, '?y=2026&g=88000&fs=s&k=5000#budget'))
+        ok('old-style share link still opens', (d.body.textContent.match(/Based on a \$88,000 salary, Single, 2026/) || []).length === 1)
+
+        // the content security policy is enforced, and corrupted saved data is survived
+        ;({ f, d, w } = await frame(1300, ''))
+        ok('policy tag present', !!d.querySelector('meta[http-equiv="Content-Security-Policy"]'))
+        const seen = []
+        d.addEventListener('securitypolicyviolation', (e) => seen.push(e.effectiveDirective || e.violatedDirective))
+        let evalBlocked = false
+        try { w.eval('1+1') } catch (e) { evalBlocked = true }
+        ok('policy blocks eval', evalBlocked)
+        const s = d.createElement('script')
+        s.textContent = 'window.__injected = 1'
+        d.body.appendChild(s)
+        const st = d.createElement('style')
+        st.textContent = 'body{display:none}'
+        d.head.appendChild(st)
+        await wait(400)
+        ok('policy blocks an injected script', w.__injected !== 1)
+        ok('policy blocks an injected style block', w.getComputedStyle(d.body).display !== 'none')
+        ok('policy violations are reported', seen.length >= 2, seen.join(','))
+        localStorage.setItem('thp.rates.v1', '{"federal":[null],"nyState":[null],"nycResident":[null],"caState":[null],"params":{}}')
+        localStorage.setItem('thp.rates.2027.v1', '{"federal":"x","params":{"ssRate":"oops"}}')
+        localStorage.setItem('thp.budget.v1', '{"city":"<img src=x onerror=alert(1)>","housingPct":"1e999","expenses":{"debt":1e308}}')
+        ;({ f, d, w } = await frame(1300, '#?g=1e308&b=1e308&mr=1e308'))
+        const text = d.body.textContent
+        ok('corrupted saved data and an absurd link are survived', !!sec(d, 'Results by location') && !/NaN|Infinity|undefined/.test(text) && !d.querySelector('img'))
+        clearSaved()
+      }
+
+      ;(async () => {
+        try {
+          await layout()
+          await behaviour()
+        } catch (e) {
+          ok('the check itself ran to the end', false, String(e && e.stack ? e.stack.split('\n').slice(0, 3).join(' / ') : e))
+        }
+        document.querySelectorAll('iframe').forEach((f) => f.remove())
+        clearSaved()
+        const summary = `${browser}: ${lines.length - fails} passed, ${fails} failed`
+        document.getElementById('title').textContent = summary
+        document.getElementById('title').className = fails ? 'fail' : ''
+        const body = summary + '\n' + lines.filter((l) => l.startsWith('FAIL')).join('\n') + '\n--all--\n' + lines.join('\n')
+        if (REPORT) {
+          try {
+            await fetch(REPORT + '/report', { method: 'POST', mode: 'no-cors', body })
+          } catch (e) {}
+        }
+      })()
+    </script>
+  </body>
+</html>
