@@ -61,13 +61,7 @@ npm run dev      # start the dev server (http://localhost:5173)
 npm test         # run the engine + parity test suite
 npm run build    # produce a static production build in dist/
 npm run preview  # preview the production build locally
-npm run check:browsers  # build, then serve a by-hand check page for any browser
 ```
-
-`npm run check:browsers` is for browsers the automated tests cannot drive (Safari, for one).
-Open `http://localhost:4173/take-home-pay/check.html` in the browser to be tested and keep its
-tab in front for about 90 seconds: it loads the built app at four widths in light and dark,
-clicks through the main functions and lists PASS / FAIL lines (`tools/browser-check.html`).
 
 ## Project status
 
