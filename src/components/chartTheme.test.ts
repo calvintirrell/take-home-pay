@@ -51,3 +51,12 @@ describe('chart colours follow the theme through variables', () => {
     expect(chartSource).not.toMatch(/<CartesianGrid[^>]*stroke="#/)
   })
 })
+
+describe('the stylesheet is built from the source folder only', () => {
+  // Left to itself Tailwind also reads the project's documents, and words in
+  // them that look like class names once added rules nothing used.
+  it('Tailwind is pointed at src/', () => {
+    expect(css).toContain("@import 'tailwindcss' source('../src');")
+    expect(css).not.toMatch(/@import 'tailwindcss';/)
+  })
+})

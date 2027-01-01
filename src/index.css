@@ -1,4 +1,8 @@
-@import 'tailwindcss';
+/* Tailwind builds the stylesheet from the class names it finds. It is pointed at
+   `src/` only: left to itself it also reads the project's documents, and words
+   in them that happen to match a class name added rules nothing uses and changed
+   the built file names after a docs-only commit. */
+@import 'tailwindcss' source('../src');
 
 /* `dark:` utilities apply when <html> carries the `dark` class (set by useTheme). */
 @custom-variant dark (&:where(.dark, .dark *));
